@@ -76,12 +76,11 @@ export default function TeachersPage() {
   const [editJoiningDateOpen, setEditJoiningDateOpen] = useState(false);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [deletingTeacher, setDeletingTeacher] = useState<Teacher | null>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("q") ?? "")));
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
   const [generatingUsername, setGeneratingUsername] = useState(false);
-
   const [activeTab, setActiveTab] = useState<"teachers" | "personal">("teachers");
   const [profileTeacher, setProfileTeacher] = useState<Teacher | null>(null);
   const [profileDirty, setProfileDirty] = useState(false);

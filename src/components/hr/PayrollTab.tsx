@@ -16,7 +16,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useHasPermission } from "@/hooks/usePermission";
 import type { SalaryComponent } from "@/services/hr.service";
 import { useHrStore, type Payslip, type SalaryStructure } from "@/store/hrStore";
-import { ConfirmDialog, DateField, DialogHeading, EmployeePicker, EmptyState, FieldError, SegmentedTabs, currentPeriodKey, dateKey, daysText, fieldErrors, formatDate, money, num, periodLabel, todayStr, toastError } from "@/components/hr/shared";
+import {
+  ConfirmDialog,
+  DateField,
+  DialogHeading,
+  EmployeePicker,
+  EmptyState,
+  FieldError,
+  SegmentedTabs,
+  currentPeriodKey,
+  dateKey,
+  daysText,
+  fieldErrors,
+  formatDate,
+  money,
+  num,
+  periodLabel,
+  todayStr,
+  toastError,
+} from "@/components/hr/shared";
 import { CheckField, PayslipDetailDialog, ResultDialog, type ResultInfo } from "@/components/hr/parts";
 
 const ALL = "ALL";
@@ -254,7 +272,7 @@ function SalariesView() {
       ) : salaryStructures.length === 0 ? (
         <EmptyState icon={Banknote} title="No salaries set yet" hint="Set each employee's monthly salary to include them in payroll." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -468,7 +486,7 @@ function PayslipsView() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-3">
           <Select value={periodKey} onValueChange={setPeriodKey}>
-            <SelectTrigger className="h-10 w-48">
+            <SelectTrigger className="h-10 w-48 bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -481,7 +499,7 @@ function PayslipsView() {
           </Select>
 
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="h-10 w-40">
+            <SelectTrigger className="h-10 w-40 bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -492,7 +510,7 @@ function PayslipsView() {
           </Select>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 [&>button]:flex-1 [&>button]:whitespace-nowrap sm:[&>button]:flex-none">
           {canGenerate && (
             <Button variant="outline" className="gap-2" onClick={handleGenerate} disabled={working}>
               {working ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
@@ -532,7 +550,7 @@ function PayslipsView() {
       ) : payslips.length === 0 ? (
         <EmptyState icon={Wallet} title={`No payslips for ${periodLabel(periodKey)}`} hint={canGenerate ? 'Use "Calculate payslips" to create the drafts.' : undefined} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -630,11 +648,7 @@ function PayslipsView() {
           if (!o) setConfirm(null);
         }}
         title={confirm?.kind === "reopen" ? "Reopen this payslip?" : "Delete this draft payslip?"}
-        description={
-          confirm?.kind === "reopen"
-            ? "It becomes a draft again so you can fix the cause and finalize it again. This is recorded in the audit log."
-            : "The draft is removed. You can calculate it again later."
-        }
+        description={confirm?.kind === "reopen" ? "It becomes a draft again so you can fix the cause and finalize it again. This is recorded in the audit log." : "The draft is removed. You can calculate it again later."}
         confirmLabel={confirm?.kind === "reopen" ? "Reopen" : "Delete"}
         destructive={confirm?.kind === "delete"}
         loading={working}

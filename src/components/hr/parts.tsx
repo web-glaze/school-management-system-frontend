@@ -67,12 +67,11 @@ export function downloadCsv(filename: string, rows: (string | number | null | un
 
 // ───────────────────────── Small pieces ─────────────────────────
 
-export const TEXTAREA_CLASS =
-  "min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+export const TEXTAREA_CLASS = "min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export function CheckField({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
   return (
-    <label className={cn("flex items-start gap-3 rounded-lg border p-3 text-sm", disabled ? "opacity-60" : "cursor-pointer")}>
+    <label className={cn("flex items-start gap-3 rounded-lg border bg-background p-3 text-sm", disabled ? "opacity-60" : "cursor-pointer")}>
       <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span>
         <span className="font-medium">{label}</span>
@@ -212,7 +211,7 @@ export function EmployeeReportView({ report }: { report: EmployeeReport }) {
 
       <section>
         <h3 className="mb-3 text-base font-semibold">Daily record</h3>
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -250,7 +249,7 @@ export function EmployeeReportView({ report }: { report: EmployeeReport }) {
       {report.leaves.length > 0 && (
         <section>
           <h3 className="mb-3 text-base font-semibold">Leaves in this period</h3>
-          <div className="overflow-x-auto rounded-xl border">
+          <div className="overflow-x-auto rounded-xl border bg-background">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -303,11 +302,7 @@ export function PayslipDetailDialog({ payslip, onClose }: { payslip: Payslip | n
       <DialogContent className="sm:max-w-150 p-0 overflow-hidden">
         {payslip && (
           <>
-            <DialogHeading
-              icon={Receipt}
-              title={`Payslip • ${periodLabel(payslip.periodKey)}`}
-              description={payslip.employee ? `${payslip.employee.name} (${payslip.employee.employeeCode})` : undefined}
-            />
+            <DialogHeading icon={Receipt} title={`Payslip • ${periodLabel(payslip.periodKey)}`} description={payslip.employee ? `${payslip.employee.name} (${payslip.employee.employeeCode})` : undefined} />
 
             <div className="max-h-[70vh] space-y-5 overflow-y-auto p-6">
               <div className="flex items-center justify-between text-sm">
@@ -338,7 +333,7 @@ export function PayslipDetailDialog({ payslip, onClose }: { payslip: Payslip | n
                 </div>
               )}
 
-              <div className="overflow-hidden rounded-xl border text-sm">
+              <div className="overflow-hidden rounded-xl border bg-background text-sm">
                 <div className="flex justify-between border-b px-4 py-3">
                   <span>Monthly salary</span>
                   <span className="font-medium">{money(payslip.monthlySalary)}</span>
@@ -366,8 +361,8 @@ export function PayslipDetailDialog({ payslip, onClose }: { payslip: Payslip | n
                   </div>
                   {b && (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {daysText(b.lostDays.total)} day(s) lost at {money(payslip.perDayRate)} per day: absent {daysText(b.lostDays.absent)}, unpaid leave {daysText(b.lostDays.unpaidLeave)}, half days {daysText(b.lostDays.halfDays)}, late marks{" "}
-                      {daysText(b.lostDays.lates)}
+                      {daysText(b.lostDays.total)} day(s) lost at {money(payslip.perDayRate)} per day: absent {daysText(b.lostDays.absent)}, unpaid leave {daysText(b.lostDays.unpaidLeave)}, half days{" "}
+                      {daysText(b.lostDays.halfDays)}, late marks {daysText(b.lostDays.lates)}
                       {b.lostDays.beforeJoining ? `, before joining ${daysText(b.lostDays.beforeJoining)}` : ""}
                     </p>
                   )}

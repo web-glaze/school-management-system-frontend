@@ -6,6 +6,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "../ui/breadcrumb";
 import { NavUser } from "../nav-user";
+import GlobalSearch from "../search/GlobalSearch";
 
 interface User {
   name?: string;
@@ -15,6 +16,7 @@ interface User {
 
 function getBreadcrumb(pathname: string): { parent: string | null; parentHref: string; current: string } {
   if (pathname === "/dashboard") return { parent: null, parentHref: "/dashboard", current: "Dashboard" };
+  if (pathname === "/search") return { parent: "Dashboard", parentHref: "/dashboard", current: "Search" };
   if (pathname === "/maintenance") return { parent: "Dashboard", parentHref: "/dashboard", current: "Maintenance" };
   if (pathname === "/maintenance/tickets") return { parent: "Maintenance", parentHref: "/maintenance", current: "Tickets" };
   if (pathname === "/maintenance/tickets/create") return { parent: "Tickets", parentHref: "/maintenance/tickets", current: "Create Ticket" };
@@ -52,7 +54,7 @@ function getBreadcrumb(pathname: string): { parent: string | null; parentHref: s
   if (pathname === "/gatepass/configuration") return { parent: "Gatepass", parentHref: "/gatepass", current: "Configuration" };
   if (pathname === "/gatepass/configuration/request-types") return { parent: "Configuration", parentHref: "/gatepass/configuration", current: "Request Types" };
   if (pathname === "/gatepass/configuration/gates") return { parent: "Configuration", parentHref: "/gatepass/configuration", current: "Gates" };
-  if (pathname === "/gatepass/configuration/devices") return { parent: "Configuration", parentHref: "/gatepass/configuration", current: "Devices" }
+  if (pathname === "/gatepass/configuration/devices") return { parent: "Configuration", parentHref: "/gatepass/configuration", current: "Devices" };
   if (pathname === "/gatepass/configuration/visiting-slots") return { parent: "Configuration", parentHref: "/gatepass/configuration", current: "Visiting Slots" };
   if (pathname === "/gatepass/configuration/blacklist") return { parent: "Configuration", parentHref: "/gatepass/configuration", current: "Blacklist" };
   if (pathname === "/gatepass/movement") return { parent: "Gatepass", parentHref: "/gatepass", current: "Movement" };
@@ -60,7 +62,7 @@ function getBreadcrumb(pathname: string): { parent: string | null; parentHref: s
   if (pathname === "/gatepass/movement/approvals") return { parent: "Movement", parentHref: "/gatepass/movement", current: "Approvals" };
   if (pathname === "/gatepass/movement/passes") return { parent: "Movement", parentHref: "/gatepass/movement", current: "Gate Passes" };
   if (pathname === "/gatepass/visitor") return { parent: "Gatepass", parentHref: "/gatepass", current: "Visitors" };
-  if (pathname === "/gatepass/gate-scan") return { parent: "Gatepass", parentHref: "/gatepass", current: "Gate Scan" };
+  if (pathname === "/gatepass") return { parent: "Gatepass", parentHref: "/gatepass", current: "Gate Scan" };
   if (pathname === "/gatepass/pickup") return { parent: "Gatepass", parentHref: "/gatepass", current: "Pickup" };
   return { parent: null, parentHref: "/dashboard", current: "Dashboard" };
 }
@@ -128,7 +130,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <div>
+          <div className="flex items-center gap-3">
+            <GlobalSearch />
             <NavUser user={data.user} />
           </div>
         </header>

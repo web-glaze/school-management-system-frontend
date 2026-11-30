@@ -25,6 +25,7 @@ import {
   FieldError,
   SegmentedTabs,
   StatusBadge,
+  statusLabel,
   TimePickerPopover,
   currentPeriodKey,
   dateKey,
@@ -150,7 +151,7 @@ function AttendanceDialog({ entry, employees, onClose }: { entry: EntryState | n
             <Field>
               <Label>Status</Label>
               <Select value={status} onValueChange={(v) => setStatus(v as AttendanceStatus)}>
-                <SelectTrigger className="h-11 w-full">
+                <SelectTrigger className="h-11 w-full bg-background">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -224,18 +225,23 @@ function DailyView({ onSet }: { onSet: (employeeId: string, date: string) => voi
         <div className="w-full sm:w-56">
           <DateField value={date} onChange={setDate} />
         </div>
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee" className="h-11 sm:max-w-xs" />
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee" className="h-11 bg-background sm:max-w-xs" />
       </div>
 
       {dailyReport && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setStatusFilter(ALL)} className={`rounded-full border px-3 py-1 text-sm ${statusFilter === ALL ? "bg-foreground text-background" : "hover:bg-muted"}`}>
+          <button type="button" onClick={() => setStatusFilter(ALL)} className={`rounded-full border px-3 py-1 text-sm ${statusFilter === ALL ? "bg-foreground text-background" : "bg-background hover:bg-muted"}`}>
             All {dailyReport.total}
           </button>
           {Object.entries(dailyReport.counts).map(([status, count]) => (
-            <button key={status} type="button" onClick={() => setStatusFilter(status)} className={`flex items-center gap-2 rounded-full border px-2 py-1 ${statusFilter === status ? "ring-2 ring-primary" : "hover:bg-muted"}`}>
-              <StatusBadge status={status} />
-              <span className="pr-1 text-sm font-medium">{count}</span>
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`rounded-full border px-3 py-1 text-sm ${statusFilter === status ? "bg-foreground text-background" : "bg-background hover:bg-muted"}`}
+            >
+              {statusLabel(status)}{" "}
+              {count}
             </button>
           ))}
         </div>
@@ -248,7 +254,7 @@ function DailyView({ onSet }: { onSet: (employeeId: string, date: string) => voi
       ) : rows.length === 0 ? (
         <EmptyState icon={CalendarCheck} title="No employees to show" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -333,7 +339,7 @@ function RecordsView({ employees, onEdit }: { employees: EmployeeLookup[]; onEdi
         <DateField value={to} onChange={setTo} placeholder="To" />
         <EmployeePicker employees={employees} value={employeeId} onChange={setEmployeeId} allLabel="All employees" />
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="h-11 w-full">
+          <SelectTrigger className="h-11 w-full bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -354,7 +360,7 @@ function RecordsView({ employees, onEdit }: { employees: EmployeeLookup[]; onEdi
       ) : attendances.length === 0 ? (
         <EmptyState icon={CalendarCheck} title="No attendance records" hint="Records appear here as punches arrive and days are marked." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -659,7 +665,7 @@ function PunchesView({ employees }: { employees: EmployeeLookup[] }) {
           <EmployeePicker employees={employees} value={employeeId} onChange={setEmployeeId} allLabel="All employees" />
         </div>
         {canCreate && (
-          <div className="flex gap-2">
+          <div className="flex gap-2 [&>button]:flex-1 [&>button]:whitespace-nowrap sm:[&>button]:flex-none">
             <Button variant="outline" className="gap-2" onClick={() => setImportOpen(true)}>
               <Upload className="size-4" />
               Import
@@ -679,7 +685,7 @@ function PunchesView({ employees }: { employees: EmployeeLookup[] }) {
       ) : punches.length === 0 ? (
         <EmptyState icon={Fingerprint} title="No punches on this day" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -783,7 +789,7 @@ function UnmatchedView({ employees }: { employees: EmployeeLookup[] }) {
       ) : unmatchedPunches.length === 0 ? (
         <EmptyState icon={UserX} title="No unmatched punches" hint="Every punch belongs to an employee." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -890,7 +896,7 @@ export default function AttendanceTab() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SegmentedTabs tabs={views} value={current} onChange={setView} />
         {canCreate && (
-          <Button className="gap-2" onClick={() => setEntry({ record: null })}>
+          <Button className="w-full gap-2 sm:w-auto" onClick={() => setEntry({ record: null })}>
             <Plus className="size-4" />
             Add Entry
           </Button>

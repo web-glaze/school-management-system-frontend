@@ -119,7 +119,7 @@ export default function MyHrPage() {
                   {myLeaves.length === 0 ? (
                     <EmptyState icon={CalendarDays} title="No leaves recorded" />
                   ) : (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="overflow-x-auto rounded-xl border bg-white">
                       <Table>
                         <TableHeader>
                           <TableRow>
@@ -157,7 +157,7 @@ export default function MyHrPage() {
               (myPayslips.length === 0 ? (
                 <EmptyState icon={Wallet} title="No payslips yet" hint="Payslips appear here once HR finalizes them." />
               ) : (
-                <div className="overflow-x-auto rounded-xl border">
+                <div className="overflow-x-auto rounded-xl border bg-white">
                   <Table>
                     <TableHeader>
                       <TableRow>

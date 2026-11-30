@@ -16,19 +16,7 @@ import { useHasPermission } from "@/hooks/usePermission";
 import apiClient from "@/services/api";
 import { useHrStore, type AttendanceShift, type Employee } from "@/store/hrStore";
 import type { AttendanceMode, CreateEmployeePayload, EmployeeType, UpdateEmployeePayload } from "@/services/hr.service";
-import {
-  ATTENDANCE_MODE_OPTIONS,
-  ConfirmDialog,
-  DateField,
-  DialogHeading,
-  EMPLOYEE_TYPE_OPTIONS,
-  EmptyState,
-  FieldError,
-  dateKey,
-  fieldErrors,
-  labelOf,
-  toastError,
-} from "@/components/hr/shared";
+import { ATTENDANCE_MODE_OPTIONS, ConfirmDialog, DateField, DialogHeading, EMPLOYEE_TYPE_OPTIONS, EmptyState, FieldError, dateKey, fieldErrors, labelOf, toastError } from "@/components/hr/shared";
 import { CheckField, ResultDialog, downloadCsv, parseCsv, readFileText, TEXTAREA_CLASS, type ResultInfo } from "@/components/hr/parts";
 
 const ALL = "ALL";
@@ -44,19 +32,7 @@ const TYPE_BADGE: Record<EmployeeType, string> = {
 
 // ───────────────────────── Add / edit dialog ─────────────────────────
 
-function EmployeeDialog({
-  open,
-  onOpenChange,
-  employee,
-  shifts,
-  departments,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  employee: Employee | null;
-  shifts: AttendanceShift[];
-  departments: string[];
-}) {
+function EmployeeDialog({ open, onOpenChange, employee, shifts, departments }: { open: boolean; onOpenChange: (open: boolean) => void; employee: Employee | null; shifts: AttendanceShift[]; departments: string[] }) {
   const { createEmployee, updateEmployee, getNextBiometricCode } = useHrStore();
   const linked = !!employee?.linkedTo;
 
@@ -272,12 +248,7 @@ function EmployeeDialog({
             <Field>
               <Label>Biometric Code</Label>
               <div className="flex gap-2">
-                <Input
-                  value={biometricCode}
-                  onChange={(e) => setBiometricCode(e.target.value)}
-                  className="h-11"
-                  placeholder={employee ? "Not set" : "Auto-assigned if left empty"}
-                />
+                <Input value={biometricCode} onChange={(e) => setBiometricCode(e.target.value)} className="h-11" placeholder={employee ? "Not set" : "Auto-assigned if left empty"} />
                 <Button type="button" variant="outline" className="h-11 shrink-0" onClick={suggestCode}>
                   Suggest
                 </Button>
@@ -454,7 +425,10 @@ function LoginDialog({ employee, onClose, onDone }: { employee: Employee | null;
 const TEMPLATE_HEADER = ["name", "designation", "department", "type", "email", "phone", "joiningDate", "biometricCode", "attendanceMode"];
 
 function normalizeEnum<T extends string>(raw: string, allowed: readonly T[]): T | null {
-  const v = raw.trim().toUpperCase().replace(/[\s-]+/g, "_");
+  const v = raw
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, "_");
   return (allowed as readonly string[]).includes(v) ? (v as T) : null;
 }
 
@@ -575,18 +549,17 @@ function ImportDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
               Choose CSV file
               <input type="file" accept=".csv,text/csv,.txt" className="hidden" onChange={(e) => handleFile(e.target.files?.[0])} />
             </label>
-            <Button type="button" variant="outline" className="h-9" onClick={() => downloadCsv("employees-template.csv", [TEMPLATE_HEADER, ["Asha Verma", "Accountant", "Accounts", "Non-teaching", "asha@example.com", "9876543210", "2026-04-01", "1050", "Biometric"]])}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9"
+              onClick={() => downloadCsv("employees-template.csv", [TEMPLATE_HEADER, ["Asha Verma", "Accountant", "Accounts", "Non-teaching", "asha@example.com", "9876543210", "2026-04-01", "1050", "Biometric"]])}
+            >
               Download template
             </Button>
           </div>
 
-          <textarea
-            className={TEXTAREA_CLASS}
-            rows={9}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={TEMPLATE_HEADER.join(",")}
-          />
+          <textarea className={TEXTAREA_CLASS} rows={9} value={text} onChange={(e) => setText(e.target.value)} placeholder={TEMPLATE_HEADER.join(",")} />
           <p className="text-xs text-muted-foreground">Only the name column is required. Leave the biometric code empty to auto-assign the next free number. Up to 500 rows.</p>
         </div>
 
@@ -688,11 +661,11 @@ export default function EmployeesTab() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full lg:max-w-sm">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, employee code or biometric code" className="h-10 pl-9" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, employee code or biometric code" className="h-10 bg-background pl-9" />
         </div>
 
         {canCreate && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 [&>button]:flex-1 [&>button]:whitespace-nowrap sm:[&>button]:flex-none">
             <Button variant="outline" className="gap-2" onClick={() => setConfirmSync(true)}>
               <RefreshCw className="size-4" />
               Sync Teachers & Staff
@@ -717,7 +690,7 @@ export default function EmployeesTab() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Select value={type} onValueChange={setType}>
-          <SelectTrigger className="h-10 w-full">
+          <SelectTrigger className="h-10 w-full bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -731,7 +704,7 @@ export default function EmployeesTab() {
         </Select>
 
         <Select value={department} onValueChange={setDepartment}>
-          <SelectTrigger className="h-10 w-full">
+          <SelectTrigger className="h-10 w-full bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -745,7 +718,7 @@ export default function EmployeesTab() {
         </Select>
 
         <Select value={mode} onValueChange={setMode}>
-          <SelectTrigger className="h-10 w-full">
+          <SelectTrigger className="h-10 w-full bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -759,7 +732,7 @@ export default function EmployeesTab() {
         </Select>
 
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="h-10 w-full">
+          <SelectTrigger className="h-10 w-full bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -779,7 +752,7 @@ export default function EmployeesTab() {
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{employees.length} employee(s)</p>
-          <div className="overflow-x-auto rounded-xl border">
+          <div className="overflow-x-auto rounded-xl border bg-background">
             <Table>
               <TableHeader>
                 <TableRow>

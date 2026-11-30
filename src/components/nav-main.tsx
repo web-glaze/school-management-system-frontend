@@ -30,7 +30,7 @@ export function NavMain({ maintenanceItems, settingItems, academicItems, hrItems
           <SidebarMenuButton asChild isActive={pathname === "/dashboard"} className="h-9 hover:bg-sky-50 hover:text-sky-600 data-[active=true]:bg-sky-50 data-[active=true]:text-sky-600">
             <Link href="/dashboard">
               <LayoutDashboard className="w-5! h-5!" />
-              <span className="text-lg">Dashboard</span>
+              <span className="text-base">Dashboard</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -46,7 +46,7 @@ export function NavMain({ maintenanceItems, settingItems, academicItems, hrItems
                 <SidebarMenuButton asChild isActive={item.isActive} className="h-9 hover:bg-sky-50 hover:text-sky-600 data-[active=true]:bg-sky-50 data-[active=true]:text-sky-600">
                   <Link href={item.url}>
                     <item.icon className="w-5! h-5!" />
-                    <span className="text-lg">{item.title}</span>
+                    <span className="text-base">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -65,7 +65,7 @@ export function NavMain({ maintenanceItems, settingItems, academicItems, hrItems
                 <SidebarMenuButton asChild isActive={item.isActive} className="h-9 hover:bg-sky-50 hover:text-sky-600 data-[active=true]:bg-sky-50 data-[active=true]:text-sky-600">
                   <Link href={item.url} className="w-full block">
                     <item.icon className="w-5! h-5!" />
-                    <span className="text-lg">{item.title}</span>
+                    <span className="text-base">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -84,7 +84,7 @@ export function NavMain({ maintenanceItems, settingItems, academicItems, hrItems
                 <SidebarMenuButton asChild isActive={item.isActive} className="h-9 hover:bg-sky-50 hover:text-sky-600 data-[active=true]:bg-sky-50 data-[active=true]:text-sky-600">
                   <Link href={item.url} className="w-full block">
                     <item.icon className="w-5! h-5!" />
-                    <span className="text-lg">{item.title}</span>
+                    <span className="text-base">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -104,7 +104,7 @@ export function NavMain({ maintenanceItems, settingItems, academicItems, hrItems
                 <SidebarMenuButton asChild isActive={item.isActive} className="h-9 hover:bg-sky-50 hover:text-sky-600 data-[active=true]:bg-sky-50 data-[active=true]:text-sky-600">
                   <Link href={item.url} className="w-full block">
                     <item.icon className="w-5! h-5!" />
-                    <span className="text-lg">{item.title}</span>
+                    <span className="text-base">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -123,7 +123,7 @@ export function NavMain({ maintenanceItems, settingItems, academicItems, hrItems
                 <SidebarMenuButton asChild isActive={item.isActive} className="h-9 hover:bg-sky-50 hover:text-sky-600 data-[active=true]:bg-sky-50 data-[active=true]:text-sky-600">
                   <Link href={item.url} className="w-full block">
                     <item.icon className="w-5! h-5!" />
-                    <span className="text-lg">{item.title}</span>
+                    <span className="text-base">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

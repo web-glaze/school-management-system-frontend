@@ -17,6 +17,8 @@ type Range = { from: string; to: string };
 function RangeBar({ range, onChange }: { range: Range; onChange: (r: Range) => void }) {
   const thisMonth = monthBounds(currentPeriodKey());
   const lastMonth = monthBounds(format(subMonths(new Date(), 1), "yyyy-MM"));
+  const isThis = range.from === thisMonth.from && range.to === thisMonth.to;
+  const isLast = range.from === lastMonth.from && range.to === lastMonth.to;
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -24,11 +26,11 @@ function RangeBar({ range, onChange }: { range: Range; onChange: (r: Range) => v
         <DateField value={range.from} onChange={(from) => onChange({ ...range, from })} placeholder="From" />
         <DateField value={range.to} onChange={(to) => onChange({ ...range, to })} placeholder="To" />
       </div>
-      <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={() => onChange(thisMonth)}>
+      <div className="grid grid-cols-2 gap-2 sm:flex">
+        <Button variant={isThis ? "default" : "outline"} className={isThis ? "h-10 px-5" : "h-10 bg-background px-5"} onClick={() => onChange(thisMonth)}>
           This month
         </Button>
-        <Button variant="outline" size="sm" onClick={() => onChange(lastMonth)}>
+        <Button variant={isLast ? "default" : "outline"} className={isLast ? "h-10 px-5" : "h-10 bg-background px-5"} onClick={() => onChange(lastMonth)}>
           Last month
         </Button>
       </div>
@@ -63,7 +65,20 @@ function SummaryView({ range, onRange, onOpen }: { range: Range; onRange: (r: Ra
     if (!summaryReport) return;
     downloadCsv(`attendance-summary-${summaryReport.from}-to-${summaryReport.to}.csv`, [
       ["Employee code", "Name", "Department", "Working days", "Present", "Half days", "Late", "Absent", "Paid leave", "Unpaid leave", "Unmarked", "Pending"],
-      ...summaryReport.rows.map((r) => [r.employee.employeeCode, r.employee.name, r.employee.department ?? "", r.workingDays, r.presentDays, r.halfDays, r.lateCount, r.absentDays, r.paidLeaveDays, r.unpaidLeaveDays, r.unmarkedDays, r.pendingDays]),
+      ...summaryReport.rows.map((r) => [
+        r.employee.employeeCode,
+        r.employee.name,
+        r.employee.department ?? "",
+        r.workingDays,
+        r.presentDays,
+        r.halfDays,
+        r.lateCount,
+        r.absentDays,
+        r.paidLeaveDays,
+        r.unpaidLeaveDays,
+        r.unmarkedDays,
+        r.pendingDays,
+      ]),
     ]);
   }
 
@@ -75,7 +90,7 @@ function SummaryView({ range, onRange, onOpen }: { range: Range; onRange: (r: Ra
 
       <div className="flex flex-wrap items-center gap-3">
         <Select value={department} onValueChange={setDepartment}>
-          <SelectTrigger className="h-10 w-52">
+          <SelectTrigger className="h-10 w-52 bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -89,7 +104,7 @@ function SummaryView({ range, onRange, onOpen }: { range: Range; onRange: (r: Ra
         </Select>
 
         <Select value={type} onValueChange={setType}>
-          <SelectTrigger className="h-10 w-48">
+          <SelectTrigger className="h-10 w-48 bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -115,7 +130,7 @@ function SummaryView({ range, onRange, onOpen }: { range: Range; onRange: (r: Ra
       ) : !summaryReport || summaryReport.rows.length === 0 ? (
         <EmptyState icon={ClipboardList} title="No data for this period" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -169,7 +184,9 @@ function SummaryView({ range, onRange, onOpen }: { range: Range; onRange: (r: Ra
           </Table>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Click a row to see that employee&apos;s full report. Half-day attendance counts 0.5 in Present. Unmarked days are finished working days with no attendance or leave recorded.</p>
+      <p className="text-xs text-muted-foreground">
+        Click a row to see that employee&apos;s full report. Half-day attendance counts 0.5 in Present. Unmarked days are finished working days with no attendance or leave recorded.
+      </p>
       {summaryReport && summaryReport.rows.length > 0 && <span className="hidden">{minutesText(0)}</span>}
     </div>
   );

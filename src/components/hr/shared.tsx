@@ -170,7 +170,7 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
   HOLIDAY: { label: "Holiday", className: "border-violet-200 bg-violet-50 text-violet-700" },
   WEEKLY_OFF: { label: "Weekly Off", className: "border-slate-200 bg-slate-50 text-slate-600" },
   UNMARKED: { label: "Unmarked", className: "border-yellow-300 border-dashed bg-yellow-50 text-yellow-700" },
-  PENDING: { label: "Pending", className: "border-slate-200 bg-slate-50 text-slate-500" },
+  PENDING: { label: "Pending", className: "border-slate-200 bg-white text-slate-500" },
   NOT_TRACKED: { label: "Not tracked", className: "border-slate-200 bg-slate-50 text-slate-500" },
   NOT_JOINED: { label: "Not joined", className: "border-slate-200 bg-slate-50 text-slate-400" },
 };
@@ -201,26 +201,18 @@ export function EmptyState({ icon: Icon = Inbox, title, hint }: { icon?: LucideI
 }
 
 // Same look as the toggle on the old attendance page. Scrolls sideways on phones.
-export function SegmentedTabs<T extends string>({
-  tabs,
-  value,
-  onChange,
-}: {
-  tabs: { id: T; label: string; icon?: LucideIcon }[];
-  value: T;
-  onChange: (id: T) => void;
-}) {
+export function SegmentedTabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; icon?: LucideIcon }[]; value: T; onChange: (id: T) => void }) {
   return (
-    <div className="max-w-full overflow-x-auto">
-      <div className="inline-flex min-w-max rounded-lg border p-1 bg-muted/40">
+    <div className="w-full sm:w-auto sm:max-w-full">
+      <div className="flex w-full gap-0.5 rounded-lg border bg-background p-1 sm:inline-flex sm:w-auto">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => onChange(t.id)}
             className={cn(
-              "flex items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded-md text-sm font-medium transition-colors",
-              value === t.id ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+              "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-[11px] font-medium leading-tight transition-colors sm:flex-none sm:flex-row sm:gap-1.5 sm:whitespace-nowrap sm:px-4 sm:text-sm",
+              value === t.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
           >
             {t.icon && <t.icon className="size-4" />}
@@ -318,12 +310,7 @@ export function DateField({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={disabled}
-          className={cn("h-11 w-full justify-start text-left font-normal", !value && "text-muted-foreground", hasError && "border-red-500", className)}
-        >
+        <Button type="button" variant="outline" disabled={disabled} className={cn("h-11 w-full justify-start text-left font-normal", !value && "text-muted-foreground", hasError && "border-red-500", className)}>
           <CalendarIcon className="mr-2 h-4 w-4" />
           {value ? formatDate(value) : placeholder}
         </Button>
@@ -437,7 +424,7 @@ export function TimePickerPopover({
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" className={cn("justify-start gap-1.5 font-normal", fullWidth ? "h-11 w-full" : "h-9 px-3 text-xs", !value && "text-muted-foreground", className)}>
+        <Button type="button" variant="outline" className={cn("justify-start gap-1.5 bg-background font-normal", fullWidth ? "h-11 w-full" : "h-9 px-3 text-xs", !value && "text-muted-foreground", className)}>
           {icon}
           {value ? to12hLabel(value) : placeholder}
         </Button>

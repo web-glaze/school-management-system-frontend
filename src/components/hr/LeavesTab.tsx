@@ -137,11 +137,7 @@ function LeaveDialog({ entry, onClose }: { entry: { leave: EmployeeLeave | null 
       }}
     >
       <DialogContent className="sm:max-w-125 p-0 overflow-hidden">
-        <DialogHeading
-          icon={CalendarDays}
-          title={leave ? "Edit Leave" : "Record Leave"}
-          description="Weekly offs and school holidays inside the dates are not counted."
-        />
+        <DialogHeading icon={CalendarDays} title={leave ? "Edit Leave" : "Record Leave"} description="Weekly offs and school holidays inside the dates are not counted." />
 
         <form onSubmit={handleSubmit} className="max-h-[70vh] space-y-6 overflow-y-auto p-6">
           <FieldGroup>
@@ -154,7 +150,7 @@ function LeaveDialog({ entry, onClose }: { entry: { leave: EmployeeLeave | null 
             <Field>
               <Label>Leave Type</Label>
               <Select value={leaveTypeId} onValueChange={setLeaveTypeId}>
-                <SelectTrigger className="h-11 w-full">
+                <SelectTrigger className="h-11 w-full bg-background">
                   <SelectValue placeholder="Select leave type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -171,7 +167,7 @@ function LeaveDialog({ entry, onClose }: { entry: { leave: EmployeeLeave | null 
             <Field>
               <Label>Duration</Label>
               <Select value={dayMode} onValueChange={(v) => setDayMode(v as DayMode)}>
-                <SelectTrigger className="h-11 w-full">
+                <SelectTrigger className="h-11 w-full bg-background">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -208,7 +204,7 @@ function LeaveDialog({ entry, onClose }: { entry: { leave: EmployeeLeave | null 
             <Field>
               <Label>Pay</Label>
               <Select value={payMode} onValueChange={(v) => setPayMode(v as PayMode)}>
-                <SelectTrigger className="h-11 w-full">
+                <SelectTrigger className="h-11 w-full bg-background">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -287,7 +283,7 @@ function RecordsView({ onEdit }: { onEdit: (leave: EmployeeLeave) => void }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <EmployeePicker employees={employeeLookup} value={employeeId} onChange={setEmployeeId} allLabel="All employees" />
         <Select value={leaveTypeId} onValueChange={setLeaveTypeId}>
-          <SelectTrigger className="h-11 w-full">
+          <SelectTrigger className="h-11 w-full bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -300,7 +296,7 @@ function RecordsView({ onEdit }: { onEdit: (leave: EmployeeLeave) => void }) {
           </SelectContent>
         </Select>
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="h-11 w-full">
+          <SelectTrigger className="h-11 w-full bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -320,7 +316,7 @@ function RecordsView({ onEdit }: { onEdit: (leave: EmployeeLeave) => void }) {
       ) : leaves.length === 0 ? (
         <EmptyState icon={CalendarDays} title="No leaves found" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -489,7 +485,7 @@ export default function LeavesTab() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SegmentedTabs tabs={views} value={view} onChange={setView} />
         {canCreate && (
-          <Button className="gap-2" onClick={() => setEntry({ leave: null })}>
+          <Button className="w-full gap-2 sm:w-auto" onClick={() => setEntry({ leave: null })}>
             <Plus className="size-4" />
             Record Leave
           </Button>

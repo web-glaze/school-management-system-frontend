@@ -281,7 +281,7 @@ function ShiftsPanel() {
       ) : shifts.length === 0 ? (
         <EmptyState icon={Clock} title="No shifts yet" hint="Until you add one, the system assumes 9:00 AM with 10 minutes grace and Sunday off." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -321,7 +321,13 @@ function ShiftsPanel() {
                     <br />
                     <span className="text-muted-foreground">Half day {daysText(s.halfDayMinMinutes / 60)} h</span>
                   </TableCell>
-                  <TableCell className="text-sm">{s.weeklyOffs.length ? DAY_OPTIONS.filter((d) => s.weeklyOffs.includes(d.value)).map((d) => d.short).join(", ") : "None"}</TableCell>
+                  <TableCell className="text-sm">
+                    {s.weeklyOffs.length
+                      ? DAY_OPTIONS.filter((d) => s.weeklyOffs.includes(d.value))
+                          .map((d) => d.short)
+                          .join(", ")
+                      : "None"}
+                  </TableCell>
                   <TableCell>{s._count?.employees ?? 0}</TableCell>
                   {(canUpdate || canDelete) && (
                     <TableCell>
@@ -534,7 +540,7 @@ function LeaveTypesPanel() {
       ) : leaveTypes.length === 0 ? (
         <EmptyState icon={Tag} title="No leave types yet" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -841,7 +847,7 @@ function PoliciesPanel() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="h-10 w-56">
+          <SelectTrigger className="h-10 w-56 bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -866,7 +872,7 @@ function PoliciesPanel() {
       ) : leavePolicies.length === 0 ? (
         <EmptyState icon={ScrollText} title="No leave policies yet" hint="Without a policy, paid leave cannot be recorded for that leave type." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -1084,7 +1090,7 @@ function DevicesPanel() {
       ) : devices.length === 0 ? (
         <EmptyState icon={Fingerprint} title="No devices registered" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-background">
           <Table>
             <TableHeader>
               <TableRow>
@@ -1162,7 +1168,9 @@ function DevicesPanel() {
         <DialogContent className="sm:max-w-125 p-0 overflow-hidden">
           <DialogHeading icon={KeyRound} title="Device key" description={keyInfo?.name} />
           <div className="space-y-4 p-6">
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Copy this key now. For security it is shown only once and cannot be viewed again. If it is lost, generate a new key.</div>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              Copy this key now. For security it is shown only once and cannot be viewed again. If it is lost, generate a new key.
+            </div>
             <div className="flex gap-2">
               <Input readOnly value={keyInfo?.key ?? ""} className="h-11 font-mono text-xs" />
               <Button type="button" variant="outline" className="h-11 shrink-0 gap-2" onClick={copyKey}>
@@ -1206,7 +1214,7 @@ function DevicesPanel() {
 // ═════════════════════════ General settings ═════════════════════════
 
 function cycleExample(startDay: number) {
-  if (!startDay || startDay <= 1) return "With start day 1, the November payslip covers 1 Nov to 30 Nov.";
+  if (!startDay || startDay <= 1 || startDay > 28) return "With start day 1, the November payslip covers 1 Nov to 30 Nov.";
   return `With start day ${startDay}, the November payslip covers ${startDay} Oct to ${startDay - 1} Nov.`;
 }
 
@@ -1277,7 +1285,17 @@ function GeneralPanel() {
 
         <Field>
           <Label>Pay cycle starts on day</Label>
-          <Input value={cycleDay} onChange={(e) => setCycleDay(e.target.value.replace(/\D/g, ""))} disabled={!canUpdate} inputMode="numeric" className="h-11 w-32" />
+          <Input
+            value={cycleDay}
+            onChange={(e) => {
+              const v = e.target.value.replace(/\D/g, "").slice(0, 2);
+              setCycleDay(v !== "" && Number(v) > 28 ? "28" : v === "0" ? "" : v);
+            }}
+            disabled={!canUpdate}
+            inputMode="numeric"
+            maxLength={2}
+            className="h-11 w-32 bg-background"
+          />
           <p className="mt-1 text-xs text-muted-foreground">{cycleExample(Number(cycleDay))}</p>
           <FieldError message={errors.cycleStartDay} />
         </Field>
@@ -1285,7 +1303,7 @@ function GeneralPanel() {
         <Field>
           <Label>Daily salary is calculated on</Label>
           <Select value={basis} onValueChange={(v) => setBasis(v as PayDayBasis)} disabled={!canUpdate}>
-            <SelectTrigger className="h-11 w-64">
+            <SelectTrigger className="h-11 w-64 bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1303,7 +1321,7 @@ function GeneralPanel() {
         {lateRule && (
           <Field>
             <Label>Late marks for half a day</Label>
-            <Input value={lateCount} onChange={(e) => setLateCount(e.target.value.replace(/\D/g, ""))} disabled={!canUpdate} inputMode="numeric" className="h-11 w-32" />
+            <Input value={lateCount} onChange={(e) => setLateCount(e.target.value.replace(/\D/g, ""))} disabled={!canUpdate} inputMode="numeric" className="h-11 w-32 bg-background" />
             <FieldError message={errors.lateCountForHalfDay} />
           </Field>
         )}

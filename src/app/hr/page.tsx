@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarCheck, CalendarDays, ClipboardList, Settings2, Users, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CalendarDays, ClipboardList, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { useAnyPermission, usePermissions } from "@/hooks/usePermission";
 import { HR_ADMIN_PERMISSIONS } from "@/lib/hrPermissions";
@@ -25,7 +25,7 @@ const TABS: { id: TabId; label: string; icon: LucideIcon; permissions: string[] 
   {
     id: "settings",
     label: "Settings",
-    icon: Settings2,
+    icon: Settings,
     permissions: ["hr-shift.read", "hr-setting.read", "attendance-device.read", "leave-type.read", "leave-policy.read"],
   },
 ];
