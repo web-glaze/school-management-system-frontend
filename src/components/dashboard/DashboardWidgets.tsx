@@ -60,7 +60,7 @@ function EmptyNote({ text }: { text: string }) {
    PAGE HEADER (plain, like the Tickets page)
 ========================= */
 
-export function PageHeader({ title, subline, today, role }: { title: string; subline: string; today: string; role?: string }) {
+export function PageHeader({ title, subline, today, roles = [] }: { title: string; subline: string; today: string; roles?: string[] }) {
   return (
     <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
       <div>
@@ -70,7 +70,22 @@ export function PageHeader({ title, subline, today, role }: { title: string; sub
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full border bg-card px-3 py-1 text-sm font-medium text-muted-foreground">{today}</span>
-        {role && <span className="rounded-full border bg-card px-3 py-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{role}</span>}
+        {roles.slice(0, 2).map((r) => (
+          <span key={r} className="rounded-full border bg-card px-3 py-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            {r.replace(/_/g, " ")}
+          </span>
+        ))}
+        {roles.length > 2 && (
+          <span
+            title={roles
+              .slice(2)
+              .map((r) => r.replace(/_/g, " "))
+              .join(", ")}
+            className="rounded-full border bg-card px-3 py-1 text-xs font-bold tracking-wider text-muted-foreground"
+          >
+            +{roles.length - 2}
+          </span>
+        )}
       </div>
     </div>
   );

@@ -7,12 +7,13 @@ import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermission";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { ACCOUNT_ACTIONS, MODULES, type DashboardStat } from "@/lib/dashboardConfig";
-import { GateNow, ModuleList, PageHeader, Panel, RecentGateLogs, RecentTickets, RefreshButton, ShortcutsCard, StatStrip, TasksCard, TicketBreakdown } from "@/components/dashboard/DashboardWidgets";
+import { GateNow, ModuleList, PageHeader, Panel, RecentGateLogs, RecentTickets, RefreshButton, ShortcutsCard, StatStrip, TasksCard } from "@/components/dashboard/DashboardWidgets";
 
 interface StoredUser {
   name?: string;
   email?: string;
   role?: string;
+  roles?: string[];
 }
 
 const MAX_STATS = 4;
@@ -186,12 +187,12 @@ export default function DashboardPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <PageHeader title={`${greeting()}, ${firstName}!`} subline={subline} today={today} role={user.role} />
+        <PageHeader title={`${greeting()}, ${firstName}!`} subline={subline} today={today} roles={user.roles?.length ? user.roles : user.role ? [user.role] : []} />
 
         {(showTabs || current?.module.id === "gatepass") && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             {showTabs ? (
-              <div className="inline-flex max-w-full flex-wrap gap-1 rounded-full border bg-card p-1">
+              <div className="flex w-full gap-1 rounded-full border bg-card p-1 md:inline-flex md:w-auto">
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   const active = (current?.module.id ?? "overview") === tab.id;
@@ -200,13 +201,15 @@ export default function DashboardPage() {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
+                      title={tab.title}
+                      aria-label={tab.title}
                       className={cn(
-                        "flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
-                        active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        "flex items-center justify-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors md:px-4",
+                        active ? "min-w-0 flex-1 bg-primary text-primary-foreground md:flex-none" : "shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
                       )}
                     >
-                      <Icon className="size-4" />
-                      {tab.title}
+                      <Icon className="size-4 shrink-0" />
+                      <span className={cn(active ? "block truncate" : "hidden md:block")}>{tab.title}</span>
                     </button>
                   );
                 })}

@@ -248,7 +248,7 @@ export default function GateScanTab() {
         <p className="text-sm font-medium sm:min-w-24">You are at</p>
 
         <Select value={gateId} onValueChange={chooseGate} disabled={stage !== "idle"}>
-          <SelectTrigger className="sm:w-64">
+          <SelectTrigger className="bg-card sm:w-64">
             <SelectValue placeholder="Choose the gate" />
           </SelectTrigger>
           <SelectContent>

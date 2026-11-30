@@ -179,12 +179,12 @@ export interface PillTab {
   icon?: LucideIcon;
 }
 
-/** size="main" for the page tabs, size="sub" for tabs inside a tab. */
+/** size="main" for the page tabs (dashboard-style pill bar), size="sub" for tabs inside a tab. */
 export function PillTabs({ tabs, value, onChange, size = "main" }: { tabs: PillTab[]; value: string | undefined; onChange: (value: string) => void; size?: "main" | "sub" }) {
   const main = size === "main";
 
   return (
-    <div role="tablist" className="flex w-full gap-1 rounded-xl border bg-card p-1.5 sm:inline-flex sm:w-auto sm:gap-1.5">
+    <div role="tablist" className={cn("flex w-full gap-1 border bg-card p-1.5", main ? "rounded-full p-1 md:inline-flex md:w-fit md:self-start" : "rounded-xl sm:inline-flex sm:w-auto sm:gap-1.5")}>
       {tabs.map((tab) => {
         const active = tab.value === value;
         const Icon = tab.icon;
@@ -195,15 +195,23 @@ export function PillTabs({ tabs, value, onChange, size = "main" }: { tabs: PillT
             type="button"
             role="tab"
             aria-selected={active}
+            title={tab.label}
+            aria-label={tab.label}
             onClick={() => onChange(tab.value)}
-            className={cn(
-              "flex min-w-0 flex-1 items-center justify-center rounded-lg font-medium transition-colors sm:flex-none",
-              main ? "flex-col gap-0.5 px-1 py-2 text-[11px] sm:flex-row sm:gap-2 sm:px-4 sm:py-2 sm:text-sm" : "px-2.5 py-1.5 text-xs sm:px-3.5 sm:text-sm",
-              active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}
+            className={
+              main
+                ? cn(
+                    "flex items-center justify-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors md:px-4",
+                    active ? "min-w-0 flex-1 bg-primary text-primary-foreground md:flex-none" : "shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )
+                : cn(
+                    "flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3.5 sm:text-sm",
+                    active ? "flex-none whitespace-nowrap bg-primary text-primary-foreground" : "min-w-0 flex-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:flex-none"
+                  )
+            }
           >
             {Icon && <Icon className="size-4 shrink-0" />}
-            <span className="truncate">{tab.label}</span>
+            <span className={cn((main || !active) && "truncate", main && Icon && !active && "hidden md:block")}>{tab.label}</span>
           </button>
         );
       })}

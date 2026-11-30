@@ -132,7 +132,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
           <div className="flex items-center gap-3">
             <GlobalSearch />
-            <NavUser user={data.user} />
+            <div className="w-14 shrink-0">
+              <NavUser user={data.user} />
+            </div>
           </div>
         </header>
 

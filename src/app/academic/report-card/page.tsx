@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -254,6 +254,7 @@ export default function ReportCardsPage() {
 
   const [search, setSearch] = useState("");
   const [sessionFilter, setSessionFilter] = useState("ALL");
+  const [tab, setTab] = useState("reports");
   const [scopeFilter, setScopeFilter] = useState<ReportCardScopeT | "ALL">("ALL");
   const [statusFilter, setStatusFilter] = useState<ReportCardStatusT | "ALL">("ALL");
   const [examGroupFilter, setExamGroupFilter] = useState("ALL");
@@ -1578,28 +1579,34 @@ export default function ReportCardsPage() {
         {isStudent ? (
           renderStudentReports()
         ) : (
-          <Tabs defaultValue="reports">
-            <TabsList className="grid w-full grid-cols-2 gap-1.5 sm:inline-flex sm:w-auto">
-              <TabsTrigger value="reports" className="justify-center gap-1.5 whitespace-normal text-center text-xs leading-tight sm:whitespace-nowrap sm:text-sm">
-                <ClipboardList className="size-4 shrink-0" />
-                Report Cards
-              </TabsTrigger>
-
-              <TabsTrigger value="grading" className="justify-center gap-1.5 whitespace-normal text-center text-xs leading-tight sm:whitespace-nowrap sm:text-sm">
-                <Award className="size-4 shrink-0" />
-                Grading Schemes
-              </TabsTrigger>
-
-              <TabsTrigger value="structure" className="justify-center gap-1.5 whitespace-normal text-center text-xs leading-tight sm:whitespace-nowrap sm:text-sm">
-                <Sliders className="size-4 shrink-0" />
-                Class Exam Structure
-              </TabsTrigger>
-
-              <TabsTrigger value="templates" className="justify-center gap-1.5 whitespace-normal text-center text-xs leading-tight sm:whitespace-nowrap sm:text-sm">
-                <LayoutTemplate className="size-4 shrink-0" />
-                Report Templates
-              </TabsTrigger>
-            </TabsList>
+          <Tabs value={tab} onValueChange={setTab}>
+            <div className="flex w-full gap-1 rounded-full border bg-card p-1 md:inline-flex md:w-fit md:self-start">
+              {[
+                { id: "reports", label: "Report Cards", icon: ClipboardList },
+                { id: "grading", label: "Grading Schemes", icon: Award },
+                { id: "structure", label: "Class Exam Structure", icon: Sliders },
+                { id: "templates", label: "Report Templates", icon: LayoutTemplate },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTab(item.id)}
+                    title={item.label}
+                    aria-label={item.label}
+                    className={cn(
+                      "flex items-center justify-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors md:px-4",
+                      active ? "min-w-0 flex-1 bg-primary text-primary-foreground md:flex-none" : "shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="size-4 shrink-0" />
+                    <span className={cn(active ? "block truncate" : "hidden md:block")}>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
             {/* =====================================================
               Reports tab

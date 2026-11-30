@@ -200,26 +200,29 @@ export function EmptyState({ icon: Icon = Inbox, title, hint }: { icon?: LucideI
   );
 }
 
-// Same look as the toggle on the old attendance page. Scrolls sideways on phones.
+// Same pill switcher as the dashboard. One line, no scrolling: on phones only the active tab shows its name.
 export function SegmentedTabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; icon?: LucideIcon }[]; value: T; onChange: (id: T) => void }) {
   return (
-    <div className="w-full sm:w-auto sm:max-w-full">
-      <div className="flex w-full gap-0.5 rounded-lg border bg-background p-1 sm:inline-flex sm:w-auto">
-        {tabs.map((t) => (
+    <div className="flex w-full gap-1 rounded-full border bg-card p-1 md:inline-flex md:w-fit md:self-start">
+      {tabs.map((t) => {
+        const active = value === t.id;
+        return (
           <button
             key={t.id}
             type="button"
             onClick={() => onChange(t.id)}
+            title={t.label}
+            aria-label={t.label}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-[11px] font-medium leading-tight transition-colors sm:flex-none sm:flex-row sm:gap-1.5 sm:whitespace-nowrap sm:px-4 sm:text-sm",
-              value === t.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              "flex items-center justify-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors md:px-4",
+              active ? "min-w-0 flex-1 bg-primary text-primary-foreground md:flex-none" : "shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
           >
-            {t.icon && <t.icon className="size-4" />}
-            {t.label}
+            {t.icon && <t.icon className="size-4 shrink-0" />}
+            <span className={cn(active || !t.icon ? "block truncate" : "hidden md:block")}>{t.label}</span>
           </button>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }
