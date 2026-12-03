@@ -15,7 +15,9 @@ export interface SearchHit {
 export interface SearchSectionSummary {
   id: string;
   label: string;
+  href: string;
   total: number;
+  preview: SearchHit[];
 }
 
 export interface SearchModuleSummary {

@@ -31,6 +31,7 @@ export interface Paginated<T> {
 export interface ListParams {
   page?: number;
   limit?: number;
+  q?: string;
 }
 
 /** What the raise-request screen shows after the admission number is entered. */

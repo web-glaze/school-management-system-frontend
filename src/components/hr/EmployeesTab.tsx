@@ -588,6 +588,12 @@ export default function EmployeesTab() {
   const canCreateLogin = useHasPermission("user.create");
 
   const [search, setSearch] = useState("");
+
+  // Prefill from the global search link (?q=...). Runs after the URL has updated.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearch(q);
+  }, []);
   const [type, setType] = useState(ALL);
   const [department, setDepartment] = useState(ALL);
   const [mode, setMode] = useState(ALL);

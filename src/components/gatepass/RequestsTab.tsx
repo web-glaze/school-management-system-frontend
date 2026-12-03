@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Eye, Loader2, Plus, QrCode, XCircle } from "lucide-react";
+import { Eye, Loader2, Plus, QrCode, Search, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useGatepassStore } from "@/store/gatepassStore";
 import QrDialog from "./QrDialog";
@@ -24,6 +25,24 @@ export default function RequestsTab() {
   const cancelRequest = useGatepassStore((s) => s.cancelRequest);
 
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+
+  // Prefill from the global search link (?q=...).
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("q");
+    if (initial) setSearch(initial);
+  }, []);
+
+  // Wait until typing stops, then search from page 1.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQ(search.trim());
+      setPage(1);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [search]);
   const [raiseOpen, setRaiseOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [qrId, setQrId] = useState<string | null>(null);
@@ -31,8 +50,8 @@ export default function RequestsTab() {
   const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
-    fetchMyRequests({ page, limit: PAGE_SIZE }).catch((error) => toast.error(apiError(error, "Could not load your requests")));
-  }, [page, fetchMyRequests]);
+    fetchMyRequests({ page, limit: PAGE_SIZE, q: q || undefined }).catch((error) => toast.error(apiError(error, "Could not load your requests")));
+  }, [page, q, fetchMyRequests]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -42,7 +61,7 @@ export default function RequestsTab() {
     try {
       setCancelling(true);
       await cancelRequest(cancelId);
-      await fetchMyRequests({ page, limit: PAGE_SIZE });
+      await fetchMyRequests({ page, limit: PAGE_SIZE, q: q || undefined });
       toast.success("Request cancelled");
       setCancelId(null);
     } catch (error) {
@@ -64,6 +83,11 @@ export default function RequestsTab() {
           <Plus className="size-4" />
           New request
         </Button>
+      </div>
+
+      <div className="relative max-w-sm">
+        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search request no, student, destination..." className="h-10 bg-background pl-9" />
       </div>
 
       <TableCard>
@@ -150,7 +174,7 @@ export default function RequestsTab() {
         onOpenChange={setRaiseOpen}
         onCreated={() => {
           setPage(1);
-          fetchMyRequests({ page: 1, limit: PAGE_SIZE }).catch(() => undefined);
+          fetchMyRequests({ page: 1, limit: PAGE_SIZE, q: q || undefined }).catch(() => undefined);
         }}
       />
 

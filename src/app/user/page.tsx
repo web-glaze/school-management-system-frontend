@@ -38,6 +38,12 @@ export default function UserManagementPage() {
   const { roles, fetchRolesAndPermissions } = useRoleStore();
 
   const [search, setSearch] = useState("");
+
+  // Prefill from the global search link (?q=...). Runs after the URL has updated.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearch(q);
+  }, []);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const router = useRouter();

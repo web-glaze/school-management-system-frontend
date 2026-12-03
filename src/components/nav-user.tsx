@@ -24,11 +24,14 @@ export function NavUser({
   const router = useRouter();
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    const run = () => {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      router.push("/login");
+    };
 
-    localStorage.removeItem("user");
-
-    router.push("/login");
+    // A page with unsaved changes can stop this and ask first.
+    if (window.dispatchEvent(new CustomEvent<() => void>("leave-request", { cancelable: true, detail: run }))) run();
   };
 
   return (
@@ -74,16 +77,7 @@ export function NavUser({
 
             {/* Settings */}
             <DropdownMenuGroup>
-
-              <DropdownMenuItem
-                onClick={() =>
-                  router.push(
-                    "/my-profile",
-                  )
-                }
-                className="cursor-pointer"
-              >
-
+              <DropdownMenuItem onClick={() => router.push("/my-profile")} className="cursor-pointer">
                 <User className="h-4 w-4" />
                 <span>My Profile</span>
               </DropdownMenuItem>

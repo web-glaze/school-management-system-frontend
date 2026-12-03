@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Inbox, Loader2 } from "lucide-react";
+import { Inbox, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { MovementRequest } from "@/services/gatepass.service";
 import { useGatepassStore } from "@/store/gatepassStore";
 import DecisionDialog from "./DecisionDialog";
@@ -46,6 +47,13 @@ export default function PendingList({ mode }: Props) {
   const fetchFinal = useGatepassStore((s) => s.fetchPendingFinal);
 
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+
+  // Prefill from the global search link (?q=...).
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("q");
+    if (initial) setSearch(initial);
+  }, []);
   const [decision, setDecision] = useState<{
     request: MovementRequest;
     action: "APPROVED" | "REJECTED";
@@ -56,6 +64,16 @@ export default function PendingList({ mode }: Props) {
 
     load().catch((error) => toast.error(apiError(error, "Could not load the requests")));
   }, [mode, fetchHousemother, fetchFinal]);
+
+  const term = search.trim().toLowerCase();
+
+  const list = term
+    ? pending.filter((request) =>
+        [request.requestNo, request.raisedBy?.name, request.purpose, request.destination, request.hostName, ...request.students.flatMap((s) => [fullName(s.student), s.student.admissionNo])]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(term))
+      )
+    : pending;
 
   if (loading && pending.length === 0) {
     return (
@@ -80,7 +98,14 @@ export default function PendingList({ mode }: Props) {
         {pending.length} request{pending.length === 1 ? "" : "s"} waiting for you
       </p>
 
-      {pending.map((request) => {
+      <div className="relative max-w-sm">
+        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search request no, student, destination..." className="h-10 bg-background pl-9" />
+      </div>
+
+      {list.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No requests match your search.</p>}
+
+      {list.map((request) => {
         const housemothers = request.approvals?.filter((a) => a.stage === "HOUSEMOTHER") ?? [];
         const approvedCount = housemothers.filter((a) => a.action === "APPROVED").length;
         const extra = request.students.length - SHOWN_STUDENTS;

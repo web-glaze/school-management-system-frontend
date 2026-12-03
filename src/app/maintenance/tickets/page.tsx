@@ -53,6 +53,12 @@ export default function ComplaintsPage() {
   const { complaints, loading, fetchComplaints, deleteComplaint } = useComplaintStore();
 
   const [search, setSearch] = useState("");
+
+  // Prefill from the global search link (?q=...). Runs after the URL has updated.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearch(q);
+  }, []);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [sortBy, setSortBy] = useState("NEWEST");
   const router = useRouter();

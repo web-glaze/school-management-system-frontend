@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isCancel } from "axios";
-import { ChevronRight, Loader2, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermission";
-import { searchService, type SearchSummary } from "@/services/search.service";
-import { MIN_QUERY, SEARCH_PERMISSIONS, moduleIcon } from "@/lib/searchMeta";
+import { searchService, type SearchModuleSummary, type SearchSummary } from "@/services/search.service";
+import { MIN_QUERY, moduleIcon } from "@/lib/searchMeta";
 
 type Status = "idle" | "loading" | "done" | "error";
 
 export default function GlobalSearch() {
   const router = useRouter();
-  const { ready, hasAny } = usePermissions();
+  const { ready, has } = usePermissions();
 
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -21,6 +21,8 @@ export default function GlobalSearch() {
   const [summary, setSummary] = useState<SearchSummary | null>(null);
   const [active, setActive] = useState(0);
   const [retry, setRetry] = useState(0);
+  // Module whose sections are shown in the side pop-up (only when it has more than one section).
+  const [panelId, setPanelId] = useState<string | null>(null);
 
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,6 +53,7 @@ export default function GlobalSearch() {
 
         setSummary(result);
         setActive(0);
+        setPanelId(null);
         setStatus("done");
       } catch (error) {
         if (isCancel(error) || seq !== seqRef.current) return;
@@ -91,15 +94,26 @@ export default function GlobalSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (!ready || !hasAny(SEARCH_PERMISSIONS)) return null;
+  if (!ready || !has("search.use")) return null;
 
   const modules = summary?.modules ?? [];
 
-  const openModule = (moduleId: string) => {
+  const openSection = (href: string) => {
     setOpen(false);
+    setPanelId(null);
     inputRef.current?.blur();
-    router.push(`/search?q=${encodeURIComponent(trimmed)}&module=${moduleId}`);
+    const go = () => router.push(`${href}?q=${encodeURIComponent(trimmed)}`);
+
+    if (window.dispatchEvent(new CustomEvent<() => void>("leave-request", { cancelable: true, detail: go }))) go();
   };
+
+  // One section with results: open its page directly. Several: show them in the side pop-up.
+  const openModule = (m: SearchModuleSummary) => {
+    if (m.sections.length === 1) openSection(m.sections[0].href);
+    else setPanelId(m.id);
+  };
+
+  const panelModule = modules.find((m) => m.id === panelId) ?? null;
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
@@ -118,7 +132,7 @@ export default function GlobalSearch() {
       setActive((i) => (i - 1 + modules.length) % modules.length);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      openModule(modules[active]?.id ?? modules[0].id);
+      openModule(modules[active] ?? modules[0]);
     }
   };
 
@@ -140,7 +154,9 @@ export default function GlobalSearch() {
           placeholder="Search..."
           autoComplete="off"
           aria-label="Search"
+          role="combobox"
           aria-expanded={open}
+          aria-controls="global-search-results"
           className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
 
@@ -195,7 +211,7 @@ export default function GlobalSearch() {
                     key={m.id}
                     type="button"
                     onMouseEnter={() => setActive(index)}
-                    onClick={() => openModule(m.id)}
+                    onClick={() => openModule(m)}
                     className={cn("flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors", index === active ? "bg-muted" : "hover:bg-muted/60")}
                   >
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-foreground">
@@ -204,7 +220,10 @@ export default function GlobalSearch() {
 
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-foreground">
-                        {m.label} <span className="font-medium text-muted-foreground">· {m.total} {m.total === 1 ? "result" : "results"}</span>
+                        {m.label}{" "}
+                        <span className="font-medium text-muted-foreground">
+                          · {m.total} {m.total === 1 ? "result" : "results"}
+                        </span>
                       </p>
                       <p className="truncate text-xs text-muted-foreground">{m.preview.map((p) => p.title).join(", ")}</p>
                     </div>
@@ -217,6 +236,35 @@ export default function GlobalSearch() {
               {summary?.partial && <p className="px-2 pt-2 text-xs text-muted-foreground">Some results could not be loaded.</p>}
             </div>
           )}
+        </div>
+      )}
+
+      {open && status === "done" && panelModule && (
+        <div className="absolute right-0 top-full z-60 mt-2 w-[min(26rem,90vw)] overflow-hidden rounded-xl border bg-card shadow-lg lg:right-106">
+          <div className="p-2">
+            <div className="flex items-center gap-1 px-2 pb-1 pt-1">
+              <button type="button" aria-label="Back" onClick={() => setPanelId(null)} className="text-muted-foreground hover:text-foreground lg:hidden">
+                <ChevronLeft className="size-4" />
+              </button>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{panelModule.label} · choose where to open</p>
+            </div>
+
+            {panelModule.sections.map((s) => (
+              <button key={s.id} type="button" onClick={() => openSection(s.href)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-muted">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-foreground">
+                    {s.label}{" "}
+                    <span className="font-medium text-muted-foreground">
+                      · {s.total} {s.total === 1 ? "result" : "results"}
+                    </span>
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{s.preview.map((p) => p.title).join(", ")}</p>
+                </div>
+
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

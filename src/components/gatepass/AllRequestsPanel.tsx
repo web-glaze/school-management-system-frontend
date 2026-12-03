@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Inbox, Loader2 } from "lucide-react";
+import { Inbox, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePermissions } from "@/hooks/usePermission";
 import { useGatepassStore } from "@/store/gatepassStore";
@@ -26,14 +27,32 @@ export default function AllRequestsPanel() {
   const canManual = has("gate.manual");
 
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+
+  // Prefill from the global search link (?q=...).
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("q");
+    if (initial) setSearch(initial);
+  }, []);
+
+  // Wait until typing stops, then search from page 1.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQ(search.trim());
+      setPage(1);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [search]);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [revokeId, setRevokeId] = useState<string | null>(null);
   const [revoking, setRevoking] = useState(false);
   const [manual, setManual] = useState<ManualTarget | null>(null);
 
   useEffect(() => {
-    fetchAllRequests({ page, limit: PAGE_SIZE }).catch((error) => toast.error(apiError(error, "Could not load the requests")));
-  }, [page, fetchAllRequests]);
+    fetchAllRequests({ page, limit: PAGE_SIZE, q: q || undefined }).catch((error) => toast.error(apiError(error, "Could not load the requests")));
+  }, [page, q, fetchAllRequests]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -43,7 +62,7 @@ export default function AllRequestsPanel() {
     try {
       setRevoking(true);
       await revokeRequest(revokeId);
-      await fetchAllRequests({ page, limit: PAGE_SIZE });
+      await fetchAllRequests({ page, limit: PAGE_SIZE, q: q || undefined });
       toast.success("Pass revoked");
       setRevokeId(null);
     } catch (error) {
@@ -55,6 +74,11 @@ export default function AllRequestsPanel() {
 
   return (
     <div className="space-y-4">
+      <div className="relative max-w-sm">
+        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search request no, student, destination..." className="h-10 bg-background pl-9" />
+      </div>
+
       <div className="overflow-x-auto rounded-xl border bg-card">
         <Table>
           <TableHeader>
@@ -163,7 +187,7 @@ export default function AllRequestsPanel() {
 
       <RequestDetailDialog requestId={detailId} onClose={() => setDetailId(null)} />
 
-      <ManualReturnDialog target={manual} onClose={() => setManual(null)} onDone={() => void fetchAllRequests({ page, limit: PAGE_SIZE })} />
+      <ManualReturnDialog target={manual} onClose={() => setManual(null)} onDone={() => void fetchAllRequests({ page, limit: PAGE_SIZE, q: q || undefined })} />
 
       <AlertDialog open={!!revokeId} onOpenChange={(open) => !open && setRevokeId(null)}>
         <AlertDialogContent>
