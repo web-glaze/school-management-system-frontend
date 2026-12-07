@@ -186,13 +186,13 @@ export default function DashboardPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <PageHeader title={`${greeting()}, ${firstName}!`} subline={subline} today={today} roles={user.roles?.length ? user.roles : user.role ? [user.role] : []} />
 
         {(showTabs || current?.module.id === "gatepass") && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             {showTabs ? (
-              <div className="flex w-full gap-1 rounded-full border bg-card p-1 md:inline-flex md:w-auto">
+              <div className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto rounded-full border bg-card p-1 md:inline-flex md:w-auto md:overflow-visible">
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   const active = (current?.module.id ?? "overview") === tab.id;
@@ -239,9 +239,9 @@ export default function DashboardPage() {
           <>
             <StatStrip stats={stats} values={values} loading={loading} />
 
-            <div className="grid items-start gap-6 lg:grid-cols-3">
-              <div className="space-y-6 lg:col-span-2">{main}</div>
-              <div className="space-y-6">{side}</div>
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+              <div className="min-w-0 space-y-6 lg:col-span-2">{main}</div>
+              <div className="min-w-0 space-y-6">{side}</div>
             </div>
           </>
         )}
