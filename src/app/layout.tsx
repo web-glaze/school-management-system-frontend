@@ -3,27 +3,19 @@ import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "sonner";
 import { Google_Sans } from "next/font/google";
-import PWARegister from "@/components/pwa-register";
+import InstallAppButton from "@/components/InstallAppButton";
 
 export const metadata: Metadata = {
   title: "ECOLE ERP",
-  applicationName: "ECOLE ERP",
-  description: "ECOLE Global School ERP",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "ECOLE",
-  },
-  icons: {
-    icon: "/favicon.ico",
-    apple: "/icons/icon-192x192.png",
-  },
+  manifest: "/manifest.json",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#ffffff",
+  minimumScale: 1,
+  maximumScale: 5,
+  userScalable: true,
 };
 
 const googleSans = Google_Sans({
@@ -38,7 +30,6 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col font-['Google_Sans']">
-        <PWARegister />
 
         <TooltipProvider delayDuration={0}>{children}</TooltipProvider>
         <Toaster
@@ -51,6 +42,7 @@ export default function RootLayout({
             },
           }}
         />
+        <InstallAppButton />
       </body>
     </html>
   );

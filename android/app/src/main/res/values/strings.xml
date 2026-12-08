@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ECOLE ERP</string>
+    <string name="title_activity_main">ECOLE ERP</string>
+    <string name="package_name">com.ecoleglobale.erp</string>
+    <string name="custom_url_scheme">com.ecoleglobale.erp</string>
+    <string name="asset_statements">
+    [
+      {
+        \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+        \"target\": {
+          \"namespace\": \"web\",
+          \"site\": \"https://erp-ecoleglobale.vercel.app\"
+        }
+      }
+    ]
+    </string>
+</resources>

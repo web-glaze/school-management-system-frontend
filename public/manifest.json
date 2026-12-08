@@ -1,0 +1,12 @@
+{
+  "name": "ECOLE ERP",
+  "short_name": "ECOLE",
+  "start_url": "/",
+  "display": "standalone",
+  "related_applications": [
+    {
+      "platform": "play",
+      "id": "com.ecoleglobale.erp"
+    }
+  ]
+}
