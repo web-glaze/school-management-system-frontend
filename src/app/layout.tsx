@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "sonner";
 import { Google_Sans } from "next/font/google";
 import InstallAppButton from "@/components/InstallAppButton";
+import SplashScreenController from "@/components/SplashScreenController";
+import PullToRefresh from "@/components/PullToRefresh";
 
 export const metadata: Metadata = {
   title: "ECOLE ERP",
@@ -30,6 +32,8 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col font-['Google_Sans']">
+        <SplashScreenController />
+        <PullToRefresh />
 
         <TooltipProvider delayDuration={0}>{children}</TooltipProvider>
         <Toaster
