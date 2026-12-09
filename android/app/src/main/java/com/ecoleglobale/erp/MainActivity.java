@@ -5,9 +5,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.graphics.Color;
-import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -42,18 +41,18 @@ public class MainActivity extends BridgeActivity {
         );
 
         FrameLayout spinnerContainer = new FrameLayout(this);
-        spinnerContainer.setBackgroundTintList(
-            ColorStateList.valueOf(Color.argb(110, 0, 0, 0))
-        );
-        spinnerContainer.setBackground(
-            getDrawable(android.R.drawable.dialog_holo_light_frame)
-        );
+
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(Color.argb(150, 0, 0, 0));
+        spinnerContainer.setBackground(circle);
 
         ProgressBar spinner = new ProgressBar(
             this, null, android.R.attr.progressBarStyleLarge
         );
+
         spinner.setIndeterminateTintList(
-            ColorStateList.valueOf(Color.WHITE)
+            android.content.res.ColorStateList.valueOf(Color.WHITE)
         );
 
         FrameLayout.LayoutParams spinnerParams =
@@ -62,7 +61,10 @@ public class MainActivity extends BridgeActivity {
         spinnerContainer.addView(spinner, spinnerParams);
 
         FrameLayout.LayoutParams containerParams =
-            new FrameLayout.LayoutParams(64, 64, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            new FrameLayout.LayoutParams(
+                64, 64,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
+            );
 
         containerParams.bottomMargin = 48;
 
