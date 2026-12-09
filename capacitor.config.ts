@@ -12,7 +12,9 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchAutoHide: false,
       backgroundColor: "#FFFFFF",
-      showSpinner: false,
+      showSpinner: true,
+      spinnerColor: "#FFFFFF",
+      androidSpinnerStyle: "large",
     },
   },
 };

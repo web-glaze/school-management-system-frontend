@@ -85,12 +85,7 @@ export default function PullToRefresh() {
       }}
     >
       <div className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white shadow-md">
-        <svg className={`h-6 w-6 text-emerald-600 ${refreshing ? "animate-spin" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-          <path d="M20 11a8 8 0 0 0-14.9-3L3 11" />
-          <path d="M3 4v7h7" />
-          <path d="M4 13a8 8 0 0 0 14.9 3L21 13" />
-          <path d="M21 20v-7h-7" />
-        </svg>
+        <div className={`h-6 w-6 rounded-full border-[3px] border-black/20 border-t-black ${refreshing ? "animate-spin" : ""}`} />
       </div>
     </div>
   );
