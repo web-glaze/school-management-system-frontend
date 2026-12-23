@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { gatepassService, type MovementStatus, type MovementType } from "@/services/gatepass.service";
-import { DateTimePicker, TimeSelect, parseLocalValue, toDateString, toLocalValue } from "./pickers";
+import { DateTimePicker, TimeSelect, parseLocalValue, toLocalValue } from "./pickers";
 import { apiError, formatDay } from "./shared";
 
 export interface ManualTarget {
@@ -33,14 +33,20 @@ function ManualForm({ target, onClose, onDone }: { target: ManualTarget } & Omit
   const neverScanned = target.status === "APPROVED" || target.status === "EXPIRED";
 
   // A visitor pass is for one day, so only the time can be chosen.
-  const visitDay = toDateString(new Date(target.requestedTo));
+  const visitDay = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(target.requestedTo));
 
   const [when, setWhen] = useState(() => toLocalValue(new Date()));
   const [time, setTime] = useState(() => toLocalValue(new Date()).slice(11));
   const [remarks, setRemarks] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const earliest = target.actualExitAt ? new Date(target.actualExitAt) : target.requestedFrom ? new Date(target.requestedFrom) : undefined;
+  const earliest = target.actualExitAt ? new Date(target.actualExitAt) : undefined;
+  const scheduledDay = target.requestedFrom
+    ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(target.requestedFrom))
+    : undefined;
+  const visitDayIndia = visitDay;
 
   const submit = async () => {
     const occurred = isVisitor ? new Date(`${visitDay}T${time}`) : parseLocalValue(when);
@@ -55,8 +61,22 @@ function ManualForm({ target, onClose, onDone }: { target: ManualTarget } & Omit
       return;
     }
 
+    const occurredDay = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+    }).format(occurred);
+
+    if (isVisitor && occurredDay !== visitDayIndia) {
+      toast.error("A visitor can only be recorded as leaving on the scheduled visit date");
+      return;
+    }
+
+    if (!isVisitor && scheduledDay && occurredDay < scheduledDay) {
+      toast.error("The time cannot be before the scheduled pass date");
+      return;
+    }
+
     if (earliest && occurred < earliest) {
-      toast.error("This cannot be earlier than the pass start or the recorded exit");
+      toast.error("This cannot be earlier than the time already recorded");
       return;
     }
 
@@ -93,7 +113,7 @@ function ManualForm({ target, onClose, onDone }: { target: ManualTarget } & Omit
         <DialogDescription>
           {neverScanned
             ? "Nobody scanned this pass at the gate. Recording this closes it so it cannot be used again."
-            : "Use this when the gate scan was missed. The pass is closed and this is saved as a manual entry with your name."}
+            : "Use this when the gate scan was missed. The pass is closed and this is saved as a manual entry with your name."} Manual entries can be recorded outside regular gate hours; a reason is required.
         </DialogDescription>
       </DialogHeader>
 

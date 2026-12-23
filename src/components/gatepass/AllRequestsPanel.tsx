@@ -7,14 +7,17 @@ import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePermissions } from "@/hooks/usePermission";
 import { useGatepassStore } from "@/store/gatepassStore";
 import ManualReturnDialog, { type ManualTarget } from "./ManualReturnDialog";
+import GatepassPagination from "./GatepassPagination";
 import RequestDetailDialog from "./RequestDetailDialog";
+import { useAcademicStore } from "@/store/academicStore";
 import { RequestPeriod, StatusBadge, TYPE_LABEL, apiError, studentsLabel } from "./shared";
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 const MANUAL_STATUSES = ["APPROVED", "OUT", "OVERDUE", "INSIDE", "EXPIRED"];
 
 export default function AllRequestsPanel() {
@@ -25,8 +28,18 @@ export default function AllRequestsPanel() {
   const revokeRequest = useGatepassStore((s) => s.revokeRequest);
   const { has } = usePermissions();
   const canManual = has("gate.manual");
+  const sessions = useAcademicStore((s) => s.sessions);
+  const fetchSessions = useAcademicStore((s) => s.fetchSessions);
+
+  const [sessionId, setSessionId] = useState("");
+
+  useEffect(() => {
+    fetchSessions().catch((error) => toast.error(apiError(error, "Could not load academic sessions")));
+  }, [fetchSessions]);
+  const canRevoke = has("movement.finalize");
 
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
 
@@ -51,20 +64,37 @@ export default function AllRequestsPanel() {
   const [manual, setManual] = useState<ManualTarget | null>(null);
 
   useEffect(() => {
-    fetchAllRequests({ page, limit: PAGE_SIZE, q: q || undefined }).catch((error) => toast.error(apiError(error, "Could not load the requests")));
-  }, [page, q, fetchAllRequests]);
-
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    fetchAllRequests({
+      page,
+      limit: pageSize,
+      q: q || undefined,
+      sessionId: sessionId || undefined,
+    }).catch((error) => toast.error(apiError(error, "Could not load the requests")));
+  }, [page, pageSize, q, sessionId, fetchAllRequests]);
 
   const confirmRevoke = async () => {
     if (!revokeId) return;
 
     try {
       setRevoking(true);
+
       await revokeRequest(revokeId);
-      await fetchAllRequests({ page, limit: PAGE_SIZE, q: q || undefined });
+
       toast.success("Pass revoked");
       setRevokeId(null);
+
+      if (requests.length === 1 && page > 1) {
+        setPage((currentPage) => currentPage - 1);
+      } else {
+        await fetchAllRequests({
+          page,
+          limit: pageSize,
+          q: q || undefined,
+          sessionId: sessionId || undefined,
+        }).catch((error) => {
+          toast.error(apiError(error, "Could not refresh the requests"));
+        });
+      }
     } catch (error) {
       toast.error(apiError(error, "Could not revoke the pass"));
     } finally {
@@ -74,9 +104,35 @@ export default function AllRequestsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search request no, student, destination..." className="h-10 bg-background pl-9" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-start">
+        <div className="relative w-full max-w-sm">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search request no, student, destination..." className="h-10 bg-background pl-9" />
+        </div>
+
+        <div className="w-full sm:w-36">
+          <Select
+            value={sessionId || "all"}
+            onValueChange={(value) => {
+              setSessionId(value === "all" ? "" : value);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger id="all-requests-session" aria-label="Filter by academic session" className="h-10 w-full bg-white! text-gray-900! dark:bg-white! dark:text-gray-900!">
+              <SelectValue placeholder="All sessions" />
+            </SelectTrigger>
+
+            <SelectContent className="border-gray-200! bg-white! text-gray-900! opacity-100! shadow-md dark:border-gray-200! dark:bg-white! dark:text-gray-900!">
+              <SelectItem value="all">All sessions</SelectItem>
+
+              {sessions.map((session) => (
+                <SelectItem key={session.id} value={session.id}>
+                  {session.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-xl border bg-card">
@@ -154,7 +210,7 @@ export default function AllRequestsPanel() {
                         </Button>
                       )}
 
-                      {request.status === "APPROVED" && (
+                      {request.status === "APPROVED" && canRevoke && (
                         <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700" onClick={() => setRevokeId(request.id)}>
                           Revoke
                         </Button>
@@ -168,26 +224,32 @@ export default function AllRequestsPanel() {
         </Table>
       </div>
 
-      {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            Page {page} of {totalPages}
-          </span>
-
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              Previous
-            </Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
+      <GatepassPagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        itemLabel="requests"
+        onPageChange={setPage}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
+      />
 
       <RequestDetailDialog requestId={detailId} onClose={() => setDetailId(null)} />
 
-      <ManualReturnDialog target={manual} onClose={() => setManual(null)} onDone={() => void fetchAllRequests({ page, limit: PAGE_SIZE, q: q || undefined })} />
+      <ManualReturnDialog
+        target={manual}
+        onClose={() => setManual(null)}
+        onDone={() =>
+          void fetchAllRequests({
+            page,
+            limit: pageSize,
+            q: q || undefined,
+            sessionId: sessionId || undefined,
+          })
+        }
+      />
 
       <AlertDialog open={!!revokeId} onOpenChange={(open) => !open && setRevokeId(null)}>
         <AlertDialogContent>

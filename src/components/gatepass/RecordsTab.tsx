@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Inbox, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -12,11 +12,13 @@ import { cn } from "@/lib/utils";
 import type { DashboardRequest, GateDashboard } from "@/services/gatepass.service";
 import { useGatepassStore } from "@/store/gatepassStore";
 import ManualReturnDialog, { type ManualTarget } from "./ManualReturnDialog";
+import GatepassPagination from "./GatepassPagination";
 import { RequestPeriod, StatusBadge, TYPE_LABEL, apiError, formatDateTime, fullName } from "./shared";
 
 const REFRESH_MS = 30_000;
 
 type Recent = GateDashboard["recent"][number];
+type RecordListKey = "outNow" | "visitorsInside" | "waiting" | "recent";
 
 const RESULT_META: Record<string, { label: string; className: string }> = {
   ALLOWED: { label: "Allowed", className: "border-emerald-200 bg-emerald-50 text-emerald-700" },
@@ -36,7 +38,7 @@ const studentNames = (row: DashboardRequest) => row.students.map((s) => fullName
 const visitorNames = (row: DashboardRequest) => row.pickupPersons?.map((p) => p.name) ?? [];
 
 /** The students, or for a visitor pass with no student, the staff member being met. */
-const visitingLabel = (row: DashboardRequest) => (row.students.length > 0 ? short(studentNames(row)) : (row.hostName ?? "—"));
+const visitingLabel = (row: DashboardRequest) => (row.students.length > 0 ? short(studentNames(row)) : row.hostName ?? "—");
 
 const toTarget = (row: DashboardRequest): ManualTarget => ({
   id: row.id,
@@ -94,12 +96,40 @@ export default function RecordsTab() {
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [manual, setManual] = useState<ManualTarget | null>(null);
 
-  const load = (quiet: boolean) =>
-    fetchDashboard()
-      .then(() => setUpdatedAt(new Date()))
-      .catch((error) => {
-        if (!quiet) toast.error(apiError(error, "Could not load the records"));
-      });
+  const [pages, setPages] = useState<Record<RecordListKey, number>>({
+    outNow: 1,
+    visitorsInside: 1,
+    waiting: 1,
+    recent: 1,
+  });
+
+  const [pageSizes, setPageSizes] = useState<Record<RecordListKey, number>>({
+    outNow: 10,
+    visitorsInside: 10,
+    waiting: 10,
+    recent: 10,
+  });
+
+  const load = useCallback(
+    (quiet: boolean) =>
+      fetchDashboard({
+        outPage: pages.outNow,
+        outLimit: pageSizes.outNow,
+        insidePage: pages.visitorsInside,
+        insideLimit: pageSizes.visitorsInside,
+        waitingPage: pages.waiting,
+        waitingLimit: pageSizes.waiting,
+        recentPage: pages.recent,
+        recentLimit: pageSizes.recent,
+      })
+        .then(() => setUpdatedAt(new Date()))
+        .catch((error) => {
+          if (!quiet) {
+            toast.error(apiError(error, "Could not load the records"));
+          }
+        }),
+    [fetchDashboard, pages, pageSizes]
+  );
 
   useEffect(() => {
     void load(false);
@@ -107,8 +137,58 @@ export default function RecordsTab() {
     const timer = setInterval(() => void load(true), REFRESH_MS);
 
     return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchDashboard]);
+  }, [load]);
+
+  const changePage = (key: RecordListKey, page: number) => {
+    setPages((current) => ({
+      ...current,
+      [key]: page,
+    }));
+  };
+
+  const changePageSize = (key: RecordListKey, size: number) => {
+    setPageSizes((current) => ({
+      ...current,
+      [key]: size,
+    }));
+
+    setPages((current) => ({
+      ...current,
+      [key]: 1,
+    }));
+  };
+
+  // Extract totals so the effect does not depend on the entire dashboard object.
+  const outNowTotal = dashboard?.outNowTotal ?? 0;
+  const visitorsInsideTotal = dashboard?.visitorsInsideTotal ?? 0;
+  const waitingTotal = dashboard?.waitingTotal ?? 0;
+  const recentTotal = dashboard?.recentTotal ?? 0;
+
+  // Keep each table on a valid page when records are removed.
+  useEffect(() => {
+    const totals: Record<RecordListKey, number> = {
+      outNow: outNowTotal,
+      visitorsInside: visitorsInsideTotal,
+      waiting: waitingTotal,
+      recent: recentTotal,
+    };
+
+    setPages((current) => {
+      let changed = false;
+      const next = { ...current };
+
+      (Object.keys(totals) as RecordListKey[]).forEach((key) => {
+        const lastPage = Math.max(1, Math.ceil(totals[key] / pageSizes[key]));
+
+        if (next[key] > lastPage) {
+          next[key] = lastPage;
+          changed = true;
+        }
+      });
+
+      return changed ? next : current;
+    });
+  }, [outNowTotal, visitorsInsideTotal, waitingTotal, recentTotal, pageSizes]);
 
   if (!dashboard) {
     return (
@@ -146,9 +226,9 @@ export default function RecordsTab() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <Stat label="Students out" value={outNow.length} />
+        <Stat label="Students out" value={dashboard.outNowTotal} />
         <Stat label="Overdue" value={dashboard.overdueCount} tone="alert" />
-        <Stat label="Visitors inside" value={visitorsInside.length} />
+        <Stat label="Visitors inside" value={dashboard.visitorsInsideTotal} />
         <Stat label="Left today" value={dashboard.todayExits} />
         <Stat label="Returned today" value={dashboard.todayReturns} />
         <Stat label="Refused today" value={dashboard.todayDenied} tone="alert" />
@@ -173,7 +253,7 @@ export default function RecordsTab() {
 
             <TableBody>
               {outNow.length === 0 ? (
-                <Empty cols={7} text="Everyone is on campus." />
+                <Empty cols={canManual ? 7 : 6} text="Everyone is on campus." />
               ) : (
                 outNow.map((row) => {
                   const overdue = row.status === "OVERDUE";
@@ -211,6 +291,15 @@ export default function RecordsTab() {
             </TableBody>
           </Table>
         </div>
+
+        <GatepassPagination
+          page={pages.outNow}
+          pageSize={pageSizes.outNow}
+          total={dashboard.outNowTotal}
+          itemLabel="records"
+          onPageChange={(page) => changePage("outNow", page)}
+          onPageSizeChange={(size) => changePageSize("outNow", size)}
+        />
       </section>
 
       <section className="space-y-3">
@@ -231,7 +320,7 @@ export default function RecordsTab() {
 
             <TableBody>
               {visitorsInside.length === 0 ? (
-                <Empty cols={6} text="No visitors inside right now." />
+                <Empty cols={canManual ? 6 : 5} text="No visitors inside right now." />
               ) : (
                 visitorsInside.map((row) => (
                   <TableRow key={row.id}>
@@ -247,6 +336,15 @@ export default function RecordsTab() {
             </TableBody>
           </Table>
         </div>
+
+        <GatepassPagination
+          page={pages.visitorsInside}
+          pageSize={pageSizes.visitorsInside}
+          total={dashboard.visitorsInsideTotal}
+          itemLabel="visitors"
+          onPageChange={(page) => changePage("visitorsInside", page)}
+          onPageSizeChange={(size) => changePageSize("visitorsInside", size)}
+        />
       </section>
 
       {canManual && (
@@ -291,6 +389,15 @@ export default function RecordsTab() {
               </TableBody>
             </Table>
           </div>
+
+          <GatepassPagination
+            page={pages.waiting}
+            pageSize={pageSizes.waiting}
+            total={dashboard.waitingTotal}
+            itemLabel="requests"
+            onPageChange={(page) => changePage("waiting", page)}
+            onPageSizeChange={(size) => changePageSize("waiting", size)}
+          />
         </section>
       )}
 
@@ -321,7 +428,7 @@ export default function RecordsTab() {
                   const isVisitor = request?.type === "VISITOR";
                   const result = RESULT_META[log.result] ?? { label: log.result, className: "" };
 
-                  const who = request ? (request.students.length > 0 ? short(request.students.map((s) => fullName(s.student))) : (request.pickupPersons?.[0]?.name ?? request.hostName ?? "—")) : "—";
+                  const who = request ? (request.students.length > 0 ? short(request.students.map((s) => fullName(s.student))) : request.pickupPersons?.[0]?.name ?? request.hostName ?? "—") : "—";
 
                   const movement = isVisitor ? (log.direction === "IN" ? "Entered" : "Left") : log.direction === "OUT" ? "Left" : "Returned";
 
@@ -360,6 +467,15 @@ export default function RecordsTab() {
             </TableBody>
           </Table>
         </div>
+
+        <GatepassPagination
+          page={pages.recent}
+          pageSize={pageSizes.recent}
+          total={dashboard.recentTotal}
+          itemLabel="activities"
+          onPageChange={(page) => changePage("recent", page)}
+          onPageSizeChange={(size) => changePageSize("recent", size)}
+        />
       </section>
 
       <ManualReturnDialog target={manual} onClose={() => setManual(null)} onDone={() => void load(true)} />

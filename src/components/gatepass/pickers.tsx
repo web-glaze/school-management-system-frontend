@@ -50,16 +50,58 @@ function blockedDays(minDate?: Date, maxDate?: Date): Matcher[] | undefined {
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 
-/** Hour, minute and AM / PM as dropdowns. The value is 24-hour "HH:mm". */
-export function TimeSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function timeMinutes(value: string) {
+  const [hour = 0, minute = 0] = value.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+function timeFromMinutes(value: number) {
+  return `${pad(Math.floor(value / 60))}:${pad(value % 60)}`;
+}
+
+/** Hour, minute and AM / PM dropdowns. Optional bounds are inclusive. */
+export function TimeSelect({
+  value,
+  onChange,
+  minTime,
+  maxTime,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  minTime?: string;
+  maxTime?: string;
+}) {
   const [hour24 = 9, minute = 0] = value.split(":").map(Number);
   const period = hour24 >= 12 ? "PM" : "AM";
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  const minBound = minTime ? timeMinutes(minTime) : 0;
+  const maxBound = maxTime ? timeMinutes(maxTime) : 23 * 60 + 59;
+  const hasBounds = Boolean(minTime || maxTime);
+
+  const allowedHour24 = Array.from({ length: 24 }, (_, hour) => hour).filter((hour) =>
+    hour * 60 <= maxBound && hour * 60 + 59 >= minBound
+  );
+  const allowedPeriods = Array.from(new Set(allowedHour24.map((hour) => (hour >= 12 ? "PM" : "AM"))));
+  const allowedHours12 = Array.from(
+    new Set(
+      allowedHour24
+        .filter((hour) => (hour >= 12 ? "PM" : "AM") === period)
+        .map((hour) => (hour % 12 === 0 ? 12 : hour % 12))
+    )
+  );
+  const selectedHour24 = period === "PM" ? (hour12 % 12) + 12 : hour12 % 12;
+  const allowedMinutes = MINUTES.filter((min) => {
+    const total = selectedHour24 * 60 + min;
+    return total >= minBound && total <= maxBound;
+  });
 
   const emit = (hour: number, min: number, per: string) => {
     const base = hour % 12;
+    const nextHour24 = per === "PM" ? base + 12 : base;
+    let total = nextHour24 * 60 + min;
 
-    onChange(`${pad(per === "PM" ? base + 12 : base)}:${pad(min)}`);
+    if (hasBounds) total = Math.max(minBound, Math.min(maxBound, total));
+    onChange(timeFromMinutes(total));
   };
 
   return (
@@ -69,7 +111,7 @@ export function TimeSelect({ value, onChange }: { value: string; onChange: (valu
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {HOURS.map((hour) => (
+          {(hasBounds ? allowedHours12 : HOURS).map((hour) => (
             <SelectItem key={hour} value={String(hour)}>
               {pad(hour)}
             </SelectItem>
@@ -84,7 +126,7 @@ export function TimeSelect({ value, onChange }: { value: string; onChange: (valu
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {MINUTES.map((min) => (
+          {(hasBounds ? allowedMinutes : MINUTES).map((min) => (
             <SelectItem key={min} value={String(min)}>
               {pad(min)}
             </SelectItem>
@@ -97,8 +139,11 @@ export function TimeSelect({ value, onChange }: { value: string; onChange: (valu
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="AM">AM</SelectItem>
-          <SelectItem value="PM">PM</SelectItem>
+          {(hasBounds ? allowedPeriods : ["AM", "PM"]).map((item) => (
+            <SelectItem key={item} value={item}>
+              {item}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
     </div>
@@ -157,20 +202,48 @@ interface DateTimePickerProps {
   maxDate?: Date;
   disabled?: boolean;
   id?: string;
+  restrictGatepassHours?: boolean;
+}
+
+function gatepassWindowForDate(date: Date) {
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+  }).format(date);
+
+  return weekday === "Sun"
+    ? { start: "10:00", end: "17:00" }
+    : { start: "14:00", end: "17:00" };
+}
+
+function clampTime(value: string, minTime: string, maxTime: string) {
+  return timeFromMinutes(Math.max(timeMinutes(minTime), Math.min(timeMinutes(maxTime), timeMinutes(value))));
 }
 
 /** A date and a time, with the shadcn calendar and dropdowns. */
-export function DateTimePicker({ value, onChange, placeholder = "Pick date and time", minDate, maxDate, disabled, id }: DateTimePickerProps) {
+export function DateTimePicker({ value, onChange, placeholder = "Pick date and time", minDate, maxDate, disabled, id, restrictGatepassHours = false }: DateTimePickerProps) {
   const [open, setOpen] = useState(false);
   const selected = parseLocalValue(value);
-  const time = selected ? `${pad(selected.getHours())}:${pad(selected.getMinutes())}` : "09:00";
+  const activeDate = selected ?? minDate ?? new Date();
+  const hours = gatepassWindowForDate(activeDate);
+  const rawTime = selected ? `${pad(selected.getHours())}:${pad(selected.getMinutes())}` : "09:00";
+  const time = restrictGatepassHours ? clampTime(rawTime, hours.start, hours.end) : rawTime;
+  const displayDate = selected && restrictGatepassHours
+    ? new Date(
+        selected.getFullYear(),
+        selected.getMonth(),
+        selected.getDate(),
+        Number(time.slice(0, 2)),
+        Number(time.slice(3, 5)),
+      )
+    : selected;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button id={id} type="button" variant="outline" disabled={disabled} className={cn("w-full justify-start gap-2 font-normal", !selected && "text-muted-foreground")}>
           <CalendarDays className="size-4" />
-          {selected ? format(selected, "dd MMM yyyy, hh:mm a") : placeholder}
+          {displayDate ? format(displayDate, "dd MMM yyyy, hh:mm a") : placeholder}
         </Button>
       </PopoverTrigger>
 
@@ -181,12 +254,23 @@ export function DateTimePicker({ value, onChange, placeholder = "Pick date and t
           defaultMonth={selected ?? minDate}
           disabled={blockedDays(minDate, maxDate)}
           onSelect={(date) => {
-            if (date) onChange(`${toDateString(date)}T${time}`);
+            if (!date) return;
+
+            const dateHours = gatepassWindowForDate(date);
+            const nextTime = restrictGatepassHours
+              ? clampTime(time, dateHours.start, dateHours.end)
+              : time;
+            onChange(`${toDateString(date)}T${nextTime}`);
           }}
         />
 
         <div className="flex items-center justify-between gap-3 border-t p-3">
-          <TimeSelect value={time} onChange={(next) => onChange(`${toDateString(selected ?? minDate ?? new Date())}T${next}`)} />
+          <TimeSelect
+            value={time}
+            minTime={restrictGatepassHours ? hours.start : undefined}
+            maxTime={restrictGatepassHours ? hours.end : undefined}
+            onChange={(next) => onChange(`${toDateString(selected ?? minDate ?? new Date())}T${next}`)}
+          />
 
           <Button type="button" size="sm" onClick={() => setOpen(false)}>
             Done

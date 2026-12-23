@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { gatepassService, type HostelStudent, type HostelStudentParams, type Option } from "@/services/gatepass.service";
 import { useGatepassStore } from "@/store/gatepassStore";
+import GatepassPagination from "../GatepassPagination";
 import { StudentAvatar, TH, THEAD_CLASS, TableCard, TableEmptyRow, TableLoadingRow, apiError } from "../shared";
 
 export default function HostelStudentsPanel() {
@@ -27,6 +28,9 @@ export default function HostelStudentsPanel() {
   const [query, setQuery] = useState("");
 
   const [students, setStudents] = useState<HostelStudent[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -37,22 +41,32 @@ export default function HostelStudentsPanel() {
   const filterKey = [hostelFilter, classId, sectionId, query.trim()].join("|");
   const [appliedKey, setAppliedKey] = useState("all|all|all|");
 
-  const load = async () => {
+  const load = async (nextPage = page, nextPageSize = pageSize) => {
     try {
       setAppliedKey(filterKey);
       setLoading(true);
       setSelected([]);
 
       const params: HostelStudentParams = {
+        page: nextPage,
+        limit: nextPageSize,
         classId: classId === "all" ? undefined : classId,
         sectionId: sectionId === "all" ? undefined : sectionId,
         q: query.trim() || undefined,
       };
 
-      if (hostelFilter === "unassigned") params.unassigned = true;
-      else if (hostelFilter !== "all") params.hostelId = hostelFilter;
+      if (hostelFilter === "unassigned") {
+        params.unassigned = true;
+      } else if (hostelFilter !== "all") {
+        params.hostelId = hostelFilter;
+      }
 
-      setStudents(await gatepassService.hostel.students.getAll(params));
+      const result = await gatepassService.hostel.students.getAll(params);
+
+      setStudents(result.items);
+      setTotal(result.total);
+      setPage(result.page);
+      setPageSize(result.limit);
     } catch (error) {
       toast.error(apiError(error, "Could not load the students"));
     } finally {
@@ -68,7 +82,7 @@ export default function HostelStudentsPanel() {
       .then(setOptions)
       .catch(() => toast.error("Could not load classes and sections"));
 
-    void load();
+    void load(1, 10);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -98,7 +112,7 @@ export default function HostelStudentsPanel() {
       });
 
       toast.success(moved === 0 ? "Nothing to change" : `${moved} student${moved === 1 ? "" : "s"} updated`);
-      await load();
+      await load(1, pageSize);
     } catch (error) {
       toast.error(apiError(error, "Could not update the students"));
     } finally {
@@ -108,12 +122,12 @@ export default function HostelStudentsPanel() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">Link students to their hostel. A student needs a hostel with a housemother before a request can be raised for them.</p>
+      <p className="text-sm text-muted-foreground">Link students to their hostel. A student needs a hostel with an assigned Housemistress before a movement request can be raised for them.</p>
 
       <div className="flex flex-col gap-2 lg:flex-row">
         <div className="flex flex-wrap gap-2 lg:contents">
           <Select value={hostelFilter} onValueChange={setHostelFilter}>
-            <SelectTrigger className="min-w-[6.5rem] flex-1 bg-card lg:w-48 lg:flex-none">
+            <SelectTrigger className="min-w-26 flex-1 bg-card lg:w-48 lg:flex-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -128,7 +142,7 @@ export default function HostelStudentsPanel() {
           </Select>
 
           <Select value={classId} onValueChange={setClassId}>
-            <SelectTrigger className="min-w-[6.5rem] flex-1 bg-card lg:w-40 lg:flex-none">
+            <SelectTrigger className="min-w-26 flex-1 bg-card lg:w-40 lg:flex-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -142,7 +156,7 @@ export default function HostelStudentsPanel() {
           </Select>
 
           <Select value={sectionId} onValueChange={setSectionId}>
-            <SelectTrigger className="min-w-[6.5rem] flex-1 bg-card lg:w-40 lg:flex-none">
+            <SelectTrigger className="min-w-26 flex-1 bg-card lg:w-40 lg:flex-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -164,12 +178,12 @@ export default function HostelStudentsPanel() {
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              void load();
+              void load(1, pageSize);
             }
           }}
         />
 
-        <Button onClick={load} disabled={loading || filterKey === appliedKey} className="gap-2">
+        <Button onClick={() => void load(1, pageSize)} disabled={loading || filterKey === appliedKey} className="gap-2">
           {loading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
           Search
         </Button>
@@ -250,7 +264,18 @@ export default function HostelStudentsPanel() {
         </Table>
       </TableCard>
 
-      {students.length >= 300 && <p className="text-sm text-muted-foreground">Showing the first 300 students. Narrow the filters to see the rest.</p>}
+      <GatepassPagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        itemLabel="students"
+        onPageChange={(nextPage) => {
+          void load(nextPage, pageSize);
+        }}
+        onPageSizeChange={(size) => {
+          void load(1, size);
+        }}
+      />
     </div>
   );
 }

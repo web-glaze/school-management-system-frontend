@@ -178,9 +178,7 @@ export default function HousemothersPanel() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <p className="text-sm text-muted-foreground">
-          Housemothers get a login and approve the outpass requests of the students in their hostel. Their role is <span className="font-medium">HOUSEMOTHER</span>.
-        </p>
+        <p className="text-sm text-muted-foreground">Link students to their hostel. A student needs an assigned Housemistress before a movement request can be raised for them.</p>
 
         <Button className="gap-2" onClick={openCreate}>
           <Plus className="size-4" />

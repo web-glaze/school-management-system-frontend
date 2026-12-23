@@ -21,6 +21,31 @@ const MAX_PERSONS = 5;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+function isAllowedGatepassTime(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  const minutes = Number(get("hour")) * 60 + Number(get("minute"));
+  const start = get("weekday") === "Sun" ? 10 * 60 : 14 * 60;
+
+  return minutes >= start && minutes <= 17 * 60;
+}
+
+function gatepassHoursForDateString(value: string) {
+  const date = new Date(`${value}T12:00:00+05:30`);
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+  }).format(date);
+
+  return weekday === "Sun" ? "10:00 AM – 5:00 PM" : "2:00 PM – 5:00 PM";
+}
+
 const TYPE_OPTIONS: { value: MovementType; title: string; hint: string }[] = [
   { value: "OUTPASS", title: "Outpass", hint: "One student, picked up by family" },
   { value: "VISITOR", title: "Visitor pass", hint: "Visitors coming for the day" },
@@ -219,6 +244,18 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
       if (toDate <= new Date()) {
         toast.error("The return time must be in the future");
         return;
+      }
+
+      if (type === "OUTPASS") {
+        if (!isAllowedGatepassTime(fromDate)) {
+          toast.error("Pickup time must be Monday–Saturday 2:00 PM–5:00 PM or Sunday 10:00 AM–5:00 PM.");
+          return;
+        }
+
+        if (!isAllowedGatepassTime(toDate)) {
+          toast.error("Drop-off time must be Monday–Saturday 2:00 PM–5:00 PM or Sunday 10:00 AM–5:00 PM.");
+          return;
+        }
       }
     }
 
@@ -483,18 +520,20 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
               <div className="space-y-2 sm:col-span-2">
                 <Label>Date of visit</Label>
                 <DatePicker value={visitDate} onChange={setVisitDate} minDate={new Date()} placeholder="Pick the visit date" />
-                <p className="text-sm text-muted-foreground">The pass stays valid for the whole day.</p>
+                <p className="text-sm text-muted-foreground">
+          Visiting hours for this date: {visitDate ? gatepassHoursForDateString(visitDate) : "Monday–Saturday 2:00 PM–5:00 PM; Sunday 10:00 AM–5:00 PM"}.
+        </p>
               </div>
             ) : (
               <>
                 <div className="space-y-2">
                   <Label>Leaves on</Label>
-                  <DateTimePicker value={from} onChange={setFrom} minDate={new Date()} placeholder="Pick date and time" />
+                  <DateTimePicker value={from} onChange={setFrom} minDate={new Date()} placeholder="Pick date and time" restrictGatepassHours={type === "OUTPASS"} />
                 </div>
 
                 <div className="space-y-2">
                   <Label>Returns by</Label>
-                  <DateTimePicker value={to} onChange={setTo} minDate={parseLocalValue(from) ?? new Date()} placeholder="Pick date and time" />
+                  <DateTimePicker value={to} onChange={setTo} minDate={parseLocalValue(from) ?? new Date()} placeholder="Pick date and time" restrictGatepassHours={type === "OUTPASS"} />
                 </div>
               </>
             )}

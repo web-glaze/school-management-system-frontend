@@ -12,9 +12,10 @@ import QrDialog from "./QrDialog";
 import RaiseRequestDialog from "./RaiseRequestDialog";
 import RequestDetailDialog from "./RequestDetailDialog";
 import { RowActions, StatusBadge, TH, THEAD_CLASS, TYPE_LABEL, TableCard, TableEmptyRow, TableLoadingRow, apiError, formatDateTime, studentsLabel, RequestPeriod } from "./shared";
+import GatepassPagination from "./GatepassPagination";
 
-const PAGE_SIZE = 10;
-const CANCELLABLE = ["PENDING_HOUSEMOTHER", "PENDING_PCH", "APPROVED"];
+const DEFAULT_PAGE_SIZE = 10;
+const CANCELLABLE = ["PENDING_HOUSEMISTRESS", "APPROVED"];
 const QR_STATUSES = ["APPROVED", "OUT", "OVERDUE", "INSIDE"];
 
 export default function RequestsTab() {
@@ -25,6 +26,7 @@ export default function RequestsTab() {
   const cancelRequest = useGatepassStore((s) => s.cancelRequest);
 
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
 
@@ -43,6 +45,7 @@ export default function RequestsTab() {
 
     return () => clearTimeout(timer);
   }, [search]);
+
   const [raiseOpen, setRaiseOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [qrId, setQrId] = useState<string | null>(null);
@@ -50,20 +53,36 @@ export default function RequestsTab() {
   const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
-    fetchMyRequests({ page, limit: PAGE_SIZE, q: q || undefined }).catch((error) => toast.error(apiError(error, "Could not load your requests")));
-  }, [page, q, fetchMyRequests]);
-
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    fetchMyRequests({
+      page,
+      limit: pageSize,
+      q: q || undefined,
+    }).catch((error) => toast.error(apiError(error, "Could not load your requests")));
+  }, [page, pageSize, q, fetchMyRequests]);
 
   const confirmCancel = async () => {
     if (!cancelId) return;
 
     try {
       setCancelling(true);
+
       await cancelRequest(cancelId);
-      await fetchMyRequests({ page, limit: PAGE_SIZE, q: q || undefined });
+
       toast.success("Request cancelled");
       setCancelId(null);
+
+      // Move to the previous page if the last request on this page was cancelled.
+      if (requests.length === 1 && page > 1) {
+        setPage((currentPage) => currentPage - 1);
+      } else {
+        await fetchMyRequests({
+          page,
+          limit: pageSize,
+          q: q || undefined,
+        }).catch((error) => {
+          toast.error(apiError(error, "Could not refresh your requests"));
+        });
+      }
     } catch (error) {
       toast.error(apiError(error, "Could not cancel the request"));
     } finally {
@@ -85,9 +104,11 @@ export default function RequestsTab() {
         </Button>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search request no, student, destination..." className="h-10 bg-background pl-9" />
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search request no, student, destination..." className="h-10 bg-background pl-9" />
+        </div>
       </div>
 
       <TableCard>
@@ -139,9 +160,24 @@ export default function RequestsTab() {
                   <TableCell className="py-4 pr-4 text-right align-middle sm:pr-6">
                     <RowActions
                       actions={[
-                        { label: "View", icon: Eye, onClick: () => setDetailId(request.id) },
-                        { label: "Show QR", icon: QrCode, onClick: () => setQrId(request.id), hidden: !(request.pass && QR_STATUSES.includes(request.status)) },
-                        { label: "Cancel request", icon: XCircle, danger: true, onClick: () => setCancelId(request.id), hidden: !CANCELLABLE.includes(request.status) },
+                        {
+                          label: "View",
+                          icon: Eye,
+                          onClick: () => setDetailId(request.id),
+                        },
+                        {
+                          label: "Show QR",
+                          icon: QrCode,
+                          onClick: () => setQrId(request.id),
+                          hidden: !(request.pass && QR_STATUSES.includes(request.status)),
+                        },
+                        {
+                          label: "Cancel request",
+                          icon: XCircle,
+                          danger: true,
+                          onClick: () => setCancelId(request.id),
+                          hidden: !CANCELLABLE.includes(request.status),
+                        },
                       ]}
                     />
                   </TableCell>
@@ -152,33 +188,33 @@ export default function RequestsTab() {
         </Table>
       </TableCard>
 
-      {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            Page {page} of {totalPages}
-          </span>
-
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              Previous
-            </Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
+      <GatepassPagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        itemLabel="requests"
+        onPageChange={setPage}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
+      />
 
       <RaiseRequestDialog
         open={raiseOpen}
         onOpenChange={setRaiseOpen}
         onCreated={() => {
           setPage(1);
-          fetchMyRequests({ page: 1, limit: PAGE_SIZE, q: q || undefined }).catch(() => undefined);
+          fetchMyRequests({
+            page: 1,
+            limit: pageSize,
+            q: q || undefined,
+          }).catch(() => undefined);
         }}
       />
 
       <RequestDetailDialog requestId={detailId} onClose={() => setDetailId(null)} />
+
       <QrDialog requestId={qrId} onClose={() => setQrId(null)} />
 
       <AlertDialog open={!!cancelId} onOpenChange={(open) => !open && setCancelId(null)}>
@@ -197,6 +233,7 @@ export default function RequestsTab() {
             <AlertDialogCancel disabled={cancelling} className="h-11">
               Keep request
             </AlertDialogCancel>
+
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault();

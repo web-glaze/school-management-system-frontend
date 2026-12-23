@@ -8,6 +8,7 @@ import {
   type DecisionPayload,
   type Gate,
   type GateDashboard,
+  type GateDashboardParams,
   type Hostel,
   type Housemother,
   type ListParams,
@@ -31,7 +32,6 @@ interface GatepassStore {
 
   /* Approvals */
   pendingHousemother: MovementRequest[];
-  pendingFinal: MovementRequest[];
 
   /* Gate */
   dashboard: GateDashboard | null;
@@ -52,12 +52,10 @@ interface GatepassStore {
 
   /* Approvals */
   fetchPendingHousemother: () => Promise<void>;
-  fetchPendingFinal: () => Promise<void>;
   housemotherDecision: (id: string, data: DecisionPayload) => Promise<void>;
-  finalDecision: (id: string, data: DecisionPayload) => Promise<void>;
 
   /* Gate */
-  fetchDashboard: () => Promise<void>;
+  fetchDashboard: (params?: GateDashboardParams) => Promise<void>;
 
   /* Gates setup */
   fetchGates: () => Promise<void>;
@@ -69,6 +67,7 @@ interface GatepassStore {
   createHostel: (data: CreateHostelPayload) => Promise<void>;
   updateHostel: (id: string, data: UpdateHostelPayload) => Promise<void>;
   setHostelHousemother: (id: string, housemotherId: string) => Promise<void>;
+  assignHostelUsers: (id: string, userIds: string[]) => Promise<void>;
   removeHostel: (id: string) => Promise<void>;
   assignStudents: (data: { hostelId: string | null; studentIds: string[] }) => Promise<number>;
 
@@ -98,7 +97,6 @@ const initialData = {
   allRequests: [] as MovementRequest[],
   allTotal: 0,
   pendingHousemother: [] as MovementRequest[],
-  pendingFinal: [] as MovementRequest[],
   dashboard: null as GateDashboard | null,
   gates: [] as Gate[],
   hostels: [] as Hostel[],
@@ -166,28 +164,20 @@ export const useGatepassStore = create<GatepassStore>((set, get) => {
         set({ pendingHousemother: (await gatepassService.movement.pendingHousemother()) ?? [] });
       }),
 
-    fetchPendingFinal: () =>
-      track("approvals", async () => {
-        set({ pendingFinal: (await gatepassService.movement.pendingFinal()) ?? [] });
-      }),
-
     housemotherDecision: async (id, data) => {
       await gatepassService.movement.housemotherDecision(id, data);
       await get().fetchPendingHousemother();
-    },
-
-    finalDecision: async (id, data) => {
-      await gatepassService.movement.finalDecision(id, data);
-      await Promise.all([get().fetchPendingFinal(), get().fetchAllRequests()]);
     },
 
     // ======================
     // Gate
     // ======================
 
-    fetchDashboard: () =>
+    fetchDashboard: (params) =>
       track("dashboard", async () => {
-        set({ dashboard: await gatepassService.gate.dashboard() });
+        set({
+          dashboard: await gatepassService.gate.dashboard(params),
+        });
       }),
 
     // ======================
@@ -231,6 +221,11 @@ export const useGatepassStore = create<GatepassStore>((set, get) => {
     setHostelHousemother: async (id, housemotherId) => {
       await gatepassService.hostel.hostels.setHousemother(id, housemotherId);
       await Promise.all([get().fetchHostels(), get().fetchHousemothers()]);
+    },
+
+    assignHostelUsers: async (id, userIds) => {
+      await gatepassService.hostel.hostels.assignUsers(id, userIds);
+      await get().fetchHostels();
     },
 
     removeHostel: async (id) => {

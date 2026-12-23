@@ -270,14 +270,14 @@ export default function GateScanTab() {
             <h2 className="font-semibold">Scan the pass</h2>
           </div>
 
-          <p className="text-sm text-muted-foreground">Scan the QR with a scanner, use the camera, or type the code.</p>
+          <p className="text-sm text-muted-foreground">Scan the QR with a scanner or camera, or enter the 8-character pass code shown below the QR.</p>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               ref={inputRef}
               value={typed}
               disabled={stage === "checking" || !gateId}
-              placeholder={gateId ? "Scan or paste the code here" : "Choose the gate first"}
+              placeholder={gateId ? "Enter pass code or scan QR" : "Choose the gate first"}
               autoComplete="off"
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => {

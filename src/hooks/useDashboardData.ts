@@ -92,9 +92,9 @@ async function loadGate(has: (permission: string) => boolean): Promise<GateResul
     });
   }
 
-  if (has("movement.finalize")) {
+  if (has("movement.approve")) {
     run(async () => {
-      values["tasks.movement.final"] = (await gatepassService.movement.pendingFinal()).length;
+      values["tasks.movement.final"] = (await gatepassService.movement.pendingHousemother()).length;
     });
   }
 

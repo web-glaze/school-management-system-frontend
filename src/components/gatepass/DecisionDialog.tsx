@@ -5,7 +5,15 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { MovementRequest } from "@/services/gatepass.service";
@@ -13,16 +21,20 @@ import { useGatepassStore } from "@/store/gatepassStore";
 import { apiError } from "./shared";
 
 interface Props {
-  mode: "housemother" | "final";
+  mode: "housemistress";
   request: MovementRequest;
   action: "APPROVED" | "REJECTED";
   onClose: () => void;
 }
 
-/** Approve or reject one request. Mount it with a key so it starts fresh each time. */
-export default function DecisionDialog({ mode, request, action, onClose }: Props) {
-  const housemotherDecision = useGatepassStore((s) => s.housemotherDecision);
-  const finalDecision = useGatepassStore((s) => s.finalDecision);
+export default function DecisionDialog({
+  request,
+  action,
+  onClose,
+}: Props) {
+  const housemistressDecision = useGatepassStore(
+    (s) => s.housemotherDecision,
+  );
 
   const [remarks, setRemarks] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -38,10 +50,16 @@ export default function DecisionDialog({ mode, request, action, onClose }: Props
     try {
       setSubmitting(true);
 
-      const decide = mode === "housemother" ? housemotherDecision : finalDecision;
-      await decide(request.id, { action, remarks: remarks.trim() || undefined });
+      await housemistressDecision(request.id, {
+        action,
+        remarks: remarks.trim() || undefined,
+      });
 
-      toast.success(approving ? (mode === "final" ? `${request.requestNo} approved. The QR code is now available.` : `${request.requestNo} approved`) : `${request.requestNo} rejected`);
+      toast.success(
+        approving
+          ? `${request.requestNo} approved. The QR pass is now available.`
+          : `${request.requestNo} rejected`,
+      );
 
       onClose();
     } catch (error) {
@@ -60,25 +78,44 @@ export default function DecisionDialog({ mode, request, action, onClose }: Props
           </DialogTitle>
           <DialogDescription>
             {approving
-              ? mode === "final"
-                ? "This is the final approval. The QR code is created and the parent can use it at the gate."
-                : "After your approval the request goes on to the Head – Pastoral Care."
-              : "The request will be rejected and the person who raised it will be told."}
+              ? "Your approval will complete the movement approval process."
+              : "The request will be rejected and the person who raised it will be notified."}
           </DialogDescription>
         </DialogHeader>
 
         <DialogBody className="-my-1 py-1">
           <div className="space-y-2">
-            <Label htmlFor="remarks">{approving ? "Remarks (optional)" : "Reason for rejecting"}</Label>
-            <Textarea id="remarks" rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder={approving ? "Anything the next approver should know" : "Why is this being rejected?"} />
+            <Label htmlFor="remarks">
+              {approving ? "Remarks (optional)" : "Reason for rejecting"}
+            </Label>
+            <Textarea
+              id="remarks"
+              rows={3}
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder={
+                approving
+                  ? "Add remarks if required"
+                  : "Why is this being rejected?"
+              }
+            />
           </div>
         </DialogBody>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={submitting}>
+          <Button
+            variant="outline"
+            onClick={onClose}
+            disabled={submitting}
+          >
             Cancel
           </Button>
-          <Button onClick={submit} disabled={submitting} variant={approving ? "default" : "destructive"} className="gap-2">
+          <Button
+            onClick={submit}
+            disabled={submitting}
+            variant={approving ? "default" : "destructive"}
+            className="gap-2"
+          >
             {submitting && <Loader2 className="size-4 animate-spin" />}
             {approving ? "Approve" : "Reject"}
           </Button>

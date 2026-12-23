@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Gate } from "@/services/gatepass.service";
 import { useGatepassStore } from "@/store/gatepassStore";
+import GatepassPagination from "../GatepassPagination";
 import { RowActions, TH, THEAD_CLASS, TableCard, TableEmptyRow, TableLoadingRow, apiError } from "../shared";
 
 const GATE_TYPES: { value: Gate["type"]; label: string }[] = [
@@ -26,6 +27,18 @@ export default function GatesPanel() {
   const fetchGates = useGatepassStore((s) => s.fetchGates);
   const createGate = useGatepassStore((s) => s.createGate);
   const updateGate = useGatepassStore((s) => s.updateGate);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const paginatedGates = gates.slice((page - 1) * pageSize, page * pageSize);
+
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(gates.length / pageSize));
+
+    if (page > lastPage) {
+      setPage(lastPage);
+    }
+  }, [gates.length, page, pageSize]);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Gate | null>(null);
@@ -118,7 +131,7 @@ export default function GatesPanel() {
             ) : gates.length === 0 ? (
               <TableEmptyRow colSpan={5} title="No gates yet" text="Add your main gate to start." />
             ) : (
-              gates.map((gate) => {
+              paginatedGates.map((gate) => {
                 const typeLabel = GATE_TYPES.find((t) => t.value === gate.type)?.label ?? gate.type;
 
                 return (
@@ -156,6 +169,18 @@ export default function GatesPanel() {
           </TableBody>
         </Table>
       </TableCard>
+
+      <GatepassPagination
+        page={page}
+        pageSize={pageSize}
+        total={gates.length}
+        itemLabel="gates"
+        onPageChange={setPage}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
+      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[95vw] sm:max-w-md">

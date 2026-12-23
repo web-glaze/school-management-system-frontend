@@ -2,24 +2,63 @@
 
 import { useState } from "react";
 import ApprovalsTab from "@/components/gatepass/ApprovalsTab";
+import AllRequestsPanel from "@/components/gatepass/AllRequestsPanel";
 import GateScanTab from "@/components/gatepass/GateScanTab";
 import RecordsTab from "@/components/gatepass/RecordsTab";
+import ReportsTab from "@/components/gatepass/ReportsTab";
 import RequestsTab from "@/components/gatepass/RequestsTab";
 import SetupTab from "@/components/gatepass/setup/SetupTab";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { useAnyPermission, usePermissions } from "@/hooks/usePermission";
-import { ClipboardCheck, ClipboardList, ScanLine, Settings, ShieldCheck } from "lucide-react";
+import { BarChart3, ClipboardCheck, ClipboardList, ListChecks, ScanLine, Settings, ShieldCheck } from "lucide-react";
 import { PillTabs } from "@/components/gatepass/shared";
 
 const TABS = [
-  { value: "requests", label: "Requests", icon: ClipboardList, permissions: ["movement.request"] },
-  { value: "approvals", label: "Approvals", icon: ShieldCheck, permissions: ["movement.approve", "movement.finalize"] },
-  { value: "gate", label: "Gate Scan", icon: ScanLine, permissions: ["gate.scan"] },
-  { value: "records", label: "Records", icon: ClipboardCheck, permissions: ["gate.dashboard"] },
-  { value: "setup", label: "Setup", icon: Settings, permissions: ["gatepass.config"] },
+  {
+    value: "requests",
+    label: "Requests",
+    icon: ClipboardList,
+    permissions: ["movement.request"],
+  },
+  {
+    value: "allRequests",
+    label: "All Requests",
+    icon: ListChecks,
+    permissions: ["movement.read.hostel", "movement.read.all"],
+  },
+  {
+    value: "approvals",
+    label: "Approvals",
+    icon: ShieldCheck,
+    permissions: ["movement.approve"],
+  },
+  {
+    value: "gate",
+    label: "Gate Scan",
+    icon: ScanLine,
+    permissions: ["gate.scan"],
+  },
+  {
+    value: "records",
+    label: "Records",
+    icon: ClipboardCheck,
+    permissions: ["gate.dashboard"],
+  },
+  {
+    value: "reports",
+    label: "Reports",
+    icon: BarChart3,
+    permissions: ["gate.dashboard"],
+  },
+  {
+    value: "setup",
+    label: "Setup",
+    icon: Settings,
+    permissions: ["gatepass.config"],
+  },
 ];
 
-const ALL_PERMISSIONS = TABS.flatMap((tab) => tab.permissions);
+const ALL_PERMISSIONS = [...new Set(TABS.flatMap((tab) => tab.permissions))];
 
 export default function GatepassPage() {
   const authorized = useAnyPermission(ALL_PERMISSIONS);
@@ -29,6 +68,7 @@ export default function GatepassPage() {
   if (authorized === null || !ready) return null;
 
   const visible = TABS.filter((item) => hasAny(item.permissions));
+
   const active = visible.some((item) => item.value === tab) ? tab : visible[0]?.value;
 
   return (
@@ -42,9 +82,11 @@ export default function GatepassPage() {
         <PillTabs tabs={visible} value={active} onChange={setTab} />
 
         {active === "requests" && <RequestsTab />}
+        {active === "allRequests" && <AllRequestsPanel />}
         {active === "approvals" && <ApprovalsTab />}
         {active === "gate" && <GateScanTab />}
         {active === "records" && <RecordsTab />}
+        {active === "reports" && <ReportsTab />}
         {active === "setup" && <SetupTab />}
       </div>
     </DashboardLayout>

@@ -43,19 +43,15 @@ export function formatDateTime(value?: string | null) {
 }
 
 export const TYPE_LABEL: Record<MovementType, string> = {
-  OUTPASS: "Outpass",
+  OUTPASS: "Gatepass",
   EVENT_TRIP: "Event trip",
   VISITOR: "Visitor pass",
 };
 
 const STATUS_META: Record<MovementStatus, { label: string; className: string }> = {
-  PENDING_HOUSEMOTHER: {
-    label: "Awaiting housemother",
+  PENDING_HOUSEMISTRESS: {
+    label: "Awaiting Housemistress approval",
     className: "border-amber-200 bg-amber-50 text-amber-700",
-  },
-  PENDING_PCH: {
-    label: "Awaiting final approval",
-    className: "border-blue-200 bg-blue-50 text-blue-700",
   },
   APPROVED: {
     label: "Approved",
@@ -96,7 +92,10 @@ const STATUS_META: Record<MovementStatus, { label: string; className: string }> 
 };
 
 export function StatusBadge({ status }: { status: MovementStatus }) {
-  const meta = STATUS_META[status] ?? { label: status, className: "" };
+  const meta = STATUS_META[status] ?? {
+    label: status,
+    className: "",
+  };
 
   return (
     <Badge variant="outline" className={cn("font-medium", meta.className)}>
@@ -144,7 +143,7 @@ export function StudentAvatar({ name, photoUrl, size = 40 }: { name: string; pho
   );
 }
 
-/** A student with photo, admission number, class, hostel and housemother. */
+/** A student with photo, admission number, class, hostel and Housemistress. */
 export function StudentSummary({ student, compact = false }: { student: StudentCard; compact?: boolean }) {
   const classLabel = [student.className, student.sectionName].filter(Boolean).join(" - ");
 
@@ -165,7 +164,7 @@ export function StudentSummary({ student, compact = false }: { student: StudentC
         ) : (
           <p className="text-muted-foreground">
             {student.hostelName ? `${student.hostelName}${student.roomNo ? ` · Room ${student.roomNo}` : ""}` : "No hostel assigned"}
-            {student.housemotherName ? ` · Housemother: ${student.housemotherName}` : ""}
+            {student.housemotherName ? ` · Housemistress: ${student.housemotherName}` : ""}
           </p>
         )}
       </div>
@@ -222,6 +221,7 @@ export function PillTabs({ tabs, value, onChange, size = "main" }: { tabs: PillT
 /* ---------- Table helpers ---------- */
 
 export const TH = "py-4 text-xs font-bold uppercase tracking-wider text-foreground/80";
+
 export const THEAD_CLASS = "border-b border-border/60 bg-gray-50 dark:bg-muted/15";
 
 export function TableCard({ children }: { children: ReactNode }) {
@@ -328,13 +328,37 @@ export function formatDay(value?: string | null) {
   }).format(date);
 }
 
-/** The leave and return time, or the visit day for a visitor pass. */
-export function RequestPeriod({ request }: { request: { type: MovementRequest["type"]; requestedFrom?: string; requestedTo: string } }) {
+function formatTime(value?: string | null) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+/** The leave and return time, or the scheduled visiting window. */
+export function RequestPeriod({
+  request,
+}: {
+  request: {
+    type: MovementRequest["type"];
+    requestedFrom?: string;
+    requestedTo: string;
+  };
+}) {
   if (request.type === "VISITOR") {
     return (
       <>
-        <p>{formatDay(request.requestedFrom)}</p>
-        <p className="text-muted-foreground">Valid all day</p>
+        <p>{formatDay(request.requestedFrom ?? request.requestedTo)}</p>
+        <p className="text-muted-foreground">
+          {formatTime(request.requestedFrom)} – {formatTime(request.requestedTo)}
+        </p>
       </>
     );
   }

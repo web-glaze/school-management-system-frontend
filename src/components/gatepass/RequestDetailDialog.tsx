@@ -171,7 +171,7 @@ export default function RequestDetailDialog({ requestId, onClose }: Props) {
 
                 <div className="space-y-2">
                   {request.approvals.map((approval) => {
-                    const who = approval.stage === "PCH" ? "Head – Pastoral Care" : `Housemother${approval.housemotherUser?.name ? `: ${approval.housemotherUser.name}` : ""}`;
+                    const who = approval.assignedApprover?.name ? `Housemistress: ${approval.assignedApprover.name}` : "Housemistress";
 
                     return (
                       <div key={approval.id} className="rounded-lg border p-3 text-sm">

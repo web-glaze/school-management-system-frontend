@@ -14,7 +14,7 @@ const unwrap = <T>(request: Promise<AxiosResponse>) => request.then((res) => (re
 
 export type MovementType = "OUTPASS" | "EVENT_TRIP" | "VISITOR";
 
-export type MovementStatus = "PENDING_HOUSEMOTHER" | "PENDING_PCH" | "APPROVED" | "REJECTED" | "CANCELLED" | "OUT" | "RETURNED" | "OVERDUE" | "EXPIRED" | "INSIDE" | "COMPLETED";
+export type MovementStatus = "PENDING_HOUSEMISTRESS" | "APPROVED" | "REJECTED" | "CANCELLED" | "OUT" | "RETURNED" | "OVERDUE" | "EXPIRED" | "INSIDE" | "COMPLETED";
 
 export interface Option {
   id: string;
@@ -32,6 +32,7 @@ export interface ListParams {
   page?: number;
   limit?: number;
   q?: string;
+  sessionId?: string;
 }
 
 /** What the raise-request screen shows after the admission number is entered. */
@@ -112,10 +113,11 @@ export interface PickupPerson {
 
 export interface RequestApproval {
   id: string;
-  stage: "HOUSEMOTHER" | "PCH";
+  stage: "HOUSEMISTRESS" | "PCH";
   action: "PENDING" | "APPROVED" | "REJECTED";
   remarks?: string | null;
   actedAt?: string | null;
+  assignedApprover?: { id: string; name: string | null } | null;
   housemotherUser?: { id: string; name: string | null } | null;
   approver?: { id: string; name: string | null } | null;
 }
@@ -157,6 +159,7 @@ export interface QrResponse {
   validFrom: string;
   validTo: string;
   status: string;
+  manualCode: string;
 }
 
 export interface DecisionResult {
@@ -258,10 +261,152 @@ export interface DashboardRequest {
   pickupPersons?: { id: string; name: string; relation: string }[];
 }
 
+export interface GateDashboardParams {
+  outPage?: number;
+  outLimit?: number;
+  insidePage?: number;
+  insideLimit?: number;
+  waitingPage?: number;
+  waitingLimit?: number;
+  recentPage?: number;
+  recentLimit?: number;
+}
+
+export interface GateReportFilters {
+  sessionId?: string;
+  startDate?: string;
+  endDate?: string;
+  type?: MovementType | "ALL";
+  status?: MovementStatus | "ALL";
+  classId?: string;
+  sectionId?: string;
+  hostelId?: string;
+  q?: string;
+  page?: number;
+  limit?: number;
+  requestPage?: number;
+  requestLimit?: number;
+  activityPage?: number;
+  activityLimit?: number;
+}
+
+export interface GateReportOptions {
+  sessions: Option[];
+  classes: Option[];
+  sections: Option[];
+  hostels: Option[];
+}
+
+export interface GateReportSummary {
+  totalRequests: number;
+  uniqueStudents: number;
+  completedMovements: number;
+  lateReturnRequests: number;
+  gateActivity: number;
+  byType: { type: MovementType; count: number }[];
+  byStatus: { status: MovementStatus; count: number }[];
+  monthlyTrend: { month: string; total: number; outpass: number; eventTrip: number; visitor: number }[];
+}
+
+export interface GateStudentReportRow {
+  id: string;
+  name: string;
+  admissionNo: string;
+  status: string;
+  isActive: boolean;
+  className: string | null;
+  sectionName: string | null;
+  sessionName: string | null;
+  hostelName: string | null;
+  totalRequests: number;
+  outpasses: number;
+  eventTrips: number;
+  visitorPasses: number;
+  lateReturns: number;
+  lastMovementAt: string | null;
+  lastMovementType: MovementType | null;
+  lastMovementStatus: MovementStatus | null;
+}
+
+export interface GateLateReturnRow {
+  id: string;
+  requestId: string;
+  requestNo: string;
+  type: MovementType;
+  studentName: string;
+  admissionNo: string;
+  className: string | null;
+  sectionName: string | null;
+  requestedTo: string;
+  actualReturnAt: string;
+  delayMinutes: number;
+}
+
+export interface GateActivityReportRow {
+  id: string;
+  direction: "IN" | "OUT";
+  scanTime: string;
+  result: string;
+  isManual: boolean;
+  remarks?: string | null;
+  gate?: { name: string } | null;
+  scannedBy?: { name: string | null } | null;
+  pickupPerson?: { name: string; relation: string } | null;
+  pass: {
+    movementRequest: {
+      requestNo: string;
+      type: MovementType;
+      status: MovementStatus;
+      hostName?: string | null;
+      students: {
+        id: string;
+        studentName: string;
+        admissionNo: string;
+        className: string | null;
+        sectionName: string | null;
+        student?: { firstName: string; lastName: string } | null;
+      }[];
+    };
+  };
+}
+
+export interface GateStudentReportDetail {
+  student: {
+    id: string;
+    name: string;
+    firstName: string;
+    lastName: string;
+    admissionNo: string;
+    status: string;
+    photoUrl: string | null;
+    className: string | null;
+    sectionName: string | null;
+    sessionName: string | null;
+    hostel: { name: string } | null;
+  };
+  requests: Paginated<MovementRequest>;
+  activity: Paginated<{
+    id: string;
+    direction: "IN" | "OUT";
+    scanTime: string;
+    result: string;
+    isManual: boolean;
+    remarks?: string | null;
+    gate?: { name: string } | null;
+    scannedBy?: { name: string | null } | null;
+    pickupPerson?: { name: string; relation: string } | null;
+    pass: { movementRequest: { requestNo: string; type: MovementType } };
+  }>;
+}
+
 export interface GateDashboard {
   outNow: DashboardRequest[];
+  outNowTotal: number;
   visitorsInside: DashboardRequest[];
+  visitorsInsideTotal: number;
   waiting: DashboardRequest[];
+  waitingTotal: number;
+  recentTotal: number;
   overdueCount: number;
   todayExits: number;
   todayReturns: number;
@@ -299,7 +444,16 @@ export interface Hostel {
   type: "BOYS" | "GIRLS" | "JUNIOR";
   capacity: number;
   studentCount: number;
-  housemother: { id: string; name: string; phone?: string | null } | null;
+  housemother?: { id: string; name: string; phone?: string | null } | null;
+  assignedUsers?: {
+    id?: string;
+    userId?: string;
+    name?: string | null;
+    user?: {
+      id: string;
+      name: string | null;
+    };
+  }[];
 }
 
 export interface Housemother {
@@ -359,12 +513,11 @@ export interface UpdateHousemotherPayload {
   phone: string;
 }
 
-export interface HostelStudentParams {
+export interface HostelStudentParams extends ListParams {
   hostelId?: string;
   unassigned?: boolean;
   classId?: string;
   sectionId?: string;
-  q?: string;
 }
 
 /* =========================
@@ -410,9 +563,7 @@ export const gatepassService = {
     /** Everything, for the final approvers. */
     all: (params?: ListParams) => unwrap<Paginated<MovementRequest>>(apiClient.get("/gatepass/movement/requests", { params })),
 
-    pendingHousemother: () => unwrap<MovementRequest[]>(apiClient.get("/gatepass/movement/requests/pending-housemother")),
-
-    pendingFinal: () => unwrap<MovementRequest[]>(apiClient.get("/gatepass/movement/requests/pending-final")),
+    pendingHousemother: () => unwrap<MovementRequest[]>(apiClient.get("/gatepass/movement/requests/pending-housemistress")),
 
     getById: (id: string) => unwrap<MovementRequest>(apiClient.get(`/gatepass/movement/requests/${id}`)),
 
@@ -420,9 +571,7 @@ export const gatepassService = {
 
     cancel: (id: string) => unwrap<MovementRequest>(apiClient.post(`/gatepass/movement/requests/${id}/cancel`)),
 
-    housemotherDecision: (id: string, data: DecisionPayload) => unwrap<DecisionResult>(apiClient.post(`/gatepass/movement/requests/${id}/housemother-decision`, data)),
-
-    finalDecision: (id: string, data: DecisionPayload) => unwrap<DecisionResult>(apiClient.post(`/gatepass/movement/requests/${id}/final-decision`, data)),
+    housemotherDecision: (id: string, data: DecisionPayload) => unwrap<DecisionResult>(apiClient.post(`/gatepass/movement/requests/${id}/housemistress-decision`, data)),
 
     revoke: (id: string) => unwrap<MovementRequest>(apiClient.post(`/gatepass/movement/requests/${id}/revoke`)),
   },
@@ -434,11 +583,21 @@ export const gatepassService = {
 
     scan: (data: GateScanPayload) => unwrap<GateScanResult>(apiClient.post("/gate/scan", data)),
 
-    dashboard: () => unwrap<GateDashboard>(apiClient.get("/gate/dashboard")),
+    dashboard: (params?: GateDashboardParams) => unwrap<GateDashboard>(apiClient.get("/gate/dashboard", { params })),
 
     manual: (data: ManualReturnPayload) => unwrap<{ requestId: string; status: MovementStatus }>(apiClient.post("/gate/manual", data)),
 
     logsForStudent: (studentId: string) => unwrap<GateDashboard["recent"]>(apiClient.get(`/gate/logs/student/${studentId}`)),
+  },
+
+  reports: {
+    options: () => unwrap<GateReportOptions>(apiClient.get("/gate/reports/options")),
+    summary: (params?: GateReportFilters) => unwrap<GateReportSummary>(apiClient.get("/gate/reports/summary", { params })),
+    requestDetail: (requestId: string) => unwrap<MovementRequest>(apiClient.get(`/gate/reports/requests/${requestId}`)),
+    students: (params?: GateReportFilters) => unwrap<Paginated<GateStudentReportRow>>(apiClient.get("/gate/reports/students", { params })),
+    lateReturns: (params?: GateReportFilters) => unwrap<Paginated<GateLateReturnRow>>(apiClient.get("/gate/reports/late-returns", { params })),
+    gateActivity: (params?: GateReportFilters) => unwrap<Paginated<GateActivityReportRow>>(apiClient.get("/gate/reports/gate-activity", { params })),
+    studentDetail: (studentId: string, params?: GateReportFilters) => unwrap<GateStudentReportDetail>(apiClient.get(`/gate/reports/students/${studentId}`, { params })),
   },
 
   gates: {
@@ -472,11 +631,13 @@ export const gatepassService = {
           })
         ),
 
+      assignUsers: (id: string, userIds: string[]) => unwrap<Hostel>(apiClient.put(`/gatepass/hostel/hostels/${id}/users`, { userIds })),
+
       remove: (id: string) => unwrap<{ message: string }>(apiClient.delete(`/gatepass/hostel/hostels/${id}`)),
     },
 
     students: {
-      getAll: (params: HostelStudentParams) => unwrap<HostelStudent[]>(apiClient.get("/gatepass/hostel/students", { params })),
+      getAll: (params: HostelStudentParams) => unwrap<Paginated<HostelStudent>>(apiClient.get("/gatepass/hostel/students", { params })),
 
       /** hostelId = null takes the students out of their hostel. */
       assign: (data: { hostelId: string | null; studentIds: string[] }) => unwrap<{ moved: number }>(apiClient.post("/gatepass/hostel/students/assign", data)),

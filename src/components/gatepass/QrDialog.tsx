@@ -47,12 +47,16 @@ export default function QrDialog({ requestId, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestId]);
 
+  const formattedCode = qr
+    ? `${qr.manualCode.slice(0, 4)}-${qr.manualCode.slice(4)}`
+    : "";
+
   return (
     <Dialog open={!!requestId} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="w-[95vw] sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Gate pass</DialogTitle>
-          <DialogDescription>Show this QR code to the guard at the gate.</DialogDescription>
+          <DialogTitle>Gatepass</DialogTitle>
+          <DialogDescription>Show the QR code or tell the short pass code to the guard at the gate.</DialogDescription>
         </DialogHeader>
 
         {loading || !qr ? (
@@ -61,22 +65,27 @@ export default function QrDialog({ requestId, onClose }: Props) {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-4">
-            <div className="rounded-xl border bg-white p-4">
-              <QRCodeSVG value={qr.qrToken} size={240} level="M" />
+            <div className="w-full rounded-xl border bg-muted/30 p-4 text-center">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Manual pass code</p>
+              <p className="mt-2 font-mono text-3xl font-bold tracking-[0.18em] sm:text-4xl">{formattedCode}</p>
+              <p className="mt-2 text-xs text-muted-foreground">Tell this code to the guard if you cannot show the QR.</p>
+              <button
+                type="button"
+                className="mt-3 text-sm font-medium text-primary underline underline-offset-4"
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(qr.manualCode)
+                    .then(() => toast.success("Pass code copied"))
+                    .catch(() => toast.error("Could not copy pass code"))
+                }
+              >
+                Copy pass code
+              </button>
             </div>
 
-            <button
-              type="button"
-              className="text-xs text-muted-foreground underline"
-              onClick={() =>
-                navigator.clipboard
-                  .writeText(qr.qrToken)
-                  .then(() => toast.success("Code copied"))
-                  .catch(() => toast.error("Could not copy"))
-              }
-            >
-              Copy code text
-            </button>
+            <div className="rounded-xl border bg-white p-4">
+              <QRCodeSVG value={qr.qrToken} size={220} level="M" />
+            </div>
 
             <div className="text-center text-sm">
               <p className="font-medium">{qr.requestNo}</p>
