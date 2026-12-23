@@ -72,7 +72,15 @@ export default function RequestDetailDialog({ requestId, onClose }: Props) {
             {request?.requestNo ?? "Request"}
             {request && <StatusBadge status={request.status} />}
           </DialogTitle>
-          <DialogDescription>{request ? TYPE_LABEL[request.type] : "Loading request details"}</DialogDescription>
+          <DialogDescription>
+            {request
+              ? request.kind === "EXTENSION"
+                ? `Extension request · ${TYPE_LABEL[request.type]}`
+                : request.kind === "DROP_OFF"
+                  ? `Drop-off request · ${TYPE_LABEL[request.type]}`
+                  : TYPE_LABEL[request.type]
+              : "Loading request details"}
+          </DialogDescription>
         </DialogHeader>
 
         {loading || !request ? (
@@ -96,6 +104,11 @@ export default function RequestDetailDialog({ requestId, onClose }: Props) {
               {request.hostName && <Info label="Staff member being met" value={request.hostName} />}
               {request.accompanyingPerson && <Info label="Maitre / home mother" value={request.accompanyingPerson} />}
               <Info label="Raised by" value={request.raisedBy?.name ?? request.raisedByName} />
+              {request.parentRequest && <Info label="Linked original request" value={request.parentRequest.requestNo} />}
+              {request.kind === "DROP_OFF" && <Info label="Planned drop-off" value={request.plannedDropOffAt ? formatDateTime(request.plannedDropOffAt) : "Not specified"} />}
+              {request.kind === "STANDARD" && request.graceExpiresAt && (
+                <Info label="Extension grace deadline" value={formatDateTime(request.graceExpiresAt)} />
+              )}
               <Info label={isVisitor ? "Entered at" : "Actual exit"} value={formatDateTime(request.actualExitAt)} />
               <Info label={isVisitor ? "Left at" : "Actual return"} value={formatDateTime(request.actualReturnAt)} />
 
@@ -105,6 +118,21 @@ export default function RequestDetailDialog({ requestId, onClose }: Props) {
                 </div>
               )}
             </div>
+
+            {request.kind === "STANDARD" && (request.followUpRequests?.length ?? 0) > 0 && (
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Follow-up tickets</h3>
+                {request.followUpRequests?.map((item) => (
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+                    <div>
+                      <p className="font-medium">{item.kind === "EXTENSION" ? "Extension" : "Drop-off"} · {item.requestNo}</p>
+                      <p className="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p>
+                    </div>
+                    <StatusBadge status={item.status} />
+                  </div>
+                ))}
+              </section>
+            )}
 
             {request.students.length > 0 && (
               <section className="space-y-3">

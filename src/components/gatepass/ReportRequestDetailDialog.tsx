@@ -144,9 +144,8 @@ export default function ReportRequestDetailDialog({ requestId, onClose }: Props)
                 <h3 className="text-sm font-semibold">Approval history</h3>
                 <div className="space-y-2">
                   {request.approvals.map((approval) => {
-                    const who = approval.stage === "PCH"
-                      ? "Head – Pastoral Care"
-                      : `Housemistress${approval.housemotherUser?.name ? `: ${approval.housemotherUser.name}` : approval.assignedApprover?.name ? `: ${approval.assignedApprover.name}` : ""}`;
+                    const approverName = approval.housemotherUser?.name ?? approval.assignedApprover?.name;
+                    const who = `Housemistress${approverName ? `: ${approverName}` : ""}`;
                     return (
                       <div key={approval.id} className="rounded-lg border p-3 text-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">

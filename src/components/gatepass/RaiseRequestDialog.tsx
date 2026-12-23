@@ -47,9 +47,9 @@ function gatepassHoursForDateString(value: string) {
 }
 
 const TYPE_OPTIONS: { value: MovementType; title: string; hint: string }[] = [
-  { value: "OUTPASS", title: "Outpass", hint: "One student, picked up by family" },
-  { value: "VISITOR", title: "Visitor pass", hint: "Visitors coming for the day" },
-  { value: "EVENT_TRIP", title: "Event trip", hint: "Several students, with a teacher" },
+  { value: "OUTPASS", title: "Student Gate Pass", hint: "Request a student's departure" },
+  { value: "VISITOR", title: "Visitor Registration", hint: "Register a campus visitor" },
+  { value: "EVENT_TRIP", title: "Event trip", hint: "Request permission for a group trip" },
 ];
 
 interface PickupDraft {
@@ -215,7 +215,7 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
 
   const submit = async () => {
     if (!purpose.trim()) {
-      toast.error(type === "OUTPASS" ? "Enter the reason for the outpass" : type === "VISITOR" ? "Enter the purpose of the visit" : "Enter the event or purpose");
+      toast.error(type === "OUTPASS" ? "Enter reason" : type === "VISITOR" ? "Enter the purpose of the visit" : "Enter the event or purpose");
       return;
     }
 
@@ -291,7 +291,7 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
     }
 
     if (type === "EVENT_TRIP" && !accompanying.trim()) {
-      toast.error("Enter the name of the maitre / home mother going with the students");
+      toast.error("Enter the name of the Accompanying staff member");
       return;
     }
 
@@ -378,18 +378,13 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
     }
   };
 
-  const description =
-    type === "OUTPASS"
-      ? "Enter the admission number to fetch the student, then fill in the details."
-      : type === "VISITOR"
-        ? "A visitor pass is valid for the whole day you choose."
-        : "Add the students going on the trip by their admission numbers, then add the event details.";
+  const description = type === "OUTPASS" ? "Enter the student's admission number to begin." : type === "VISITOR" ? "Register a visitor for the selected day." : "Add the participating students and trip details.";
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[88vh] w-[95vw] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>New request</DialogTitle>
+          <DialogTitle>New Gate Pass</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
@@ -410,13 +405,13 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
 
           {type === "VISITOR" && !parentOnly && (
             <section className="space-y-3">
-              <Label>Who are the visitors coming to see?</Label>
+              <Label>Visiting</Label>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 {(
                   [
-                    { value: "student", title: "A student" },
-                    { value: "staff", title: "A staff member" },
+                    { value: "student", title: "Student" },
+                    { value: "staff", title: "Staff member" },
                   ] as const
                 ).map((option) => (
                   <button
@@ -432,7 +427,7 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
 
               {metStaff && (
                 <div className="space-y-2">
-                  <Label htmlFor="host-name">Staff member being met</Label>
+                  <Label htmlFor="host-name">Staff member to visit</Label>
                   <Input id="host-name" value={hostName} placeholder="Full name" onChange={(e) => setHostName(e.target.value)} />
                 </div>
               )}
@@ -441,13 +436,13 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
 
           {needsStudents && (
             <section className="space-y-3">
-              <Label htmlFor="admission-no">{singleStudent ? "Admission number" : type === "VISITOR" ? "Student being visited (admission number)" : "Add students by admission number"}</Label>
+              <Label htmlFor="admission-no">{singleStudent ? "Admission number" : type === "VISITOR" ? "Student's admission number" : "Add Students"}</Label>
 
               <div className="flex gap-2">
                 <Input
                   id="admission-no"
                   value={admissionNo}
-                  placeholder="Enter admission number"
+                  placeholder="Admission number"
                   onChange={(e) => {
                     setAdmissionNo(e.target.value);
                     if (singleStudent) setSelected([]);
@@ -462,7 +457,7 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
 
                 <Button type="button" onClick={lookup} disabled={looking} className="gap-2">
                   {looking ? <Loader2 className="size-4 animate-spin" /> : multiStudents ? <Plus className="size-4" /> : <Search className="size-4" />}
-                  {multiStudents ? "Add student" : "Fetch student"}
+                  {multiStudents ? "Add Student" : "Find Student"}
                 </Button>
               </div>
 
@@ -471,9 +466,7 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
                   <StudentSummary student={student} />
 
                   {type === "OUTPASS" && (!student.hostelName || !student.housemotherName) && (
-                    <p className="text-sm text-amber-600">
-                      {!student.hostelName ? "This student is not assigned to a hostel yet." : "This student's hostel has no housemother yet."} A request cannot be raised until the school office fixes this.
-                    </p>
+                    <p className="text-sm text-amber-600">{!student.hostelName ? "No hostel is assigned to this student." : "No Housemistress is assigned to this hostel."}</p>
                   )}
                 </div>
               )}
@@ -504,7 +497,7 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
                 id="purpose"
                 value={purpose}
                 rows={2}
-                placeholder={type === "OUTPASS" ? "Enter the reason for the outpass" : type === "VISITOR" ? "Enter the purpose of the visit" : "Enter the name of the competition, event or activity"}
+                placeholder={type === "OUTPASS" ? "Enter reason" : type === "VISITOR" ? "Enter the purpose of the visit" : "Enter event details"}
                 onChange={(e) => setPurpose(e.target.value)}
               />
             </div>
@@ -520,20 +513,18 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
               <div className="space-y-2 sm:col-span-2">
                 <Label>Date of visit</Label>
                 <DatePicker value={visitDate} onChange={setVisitDate} minDate={new Date()} placeholder="Pick the visit date" />
-                <p className="text-sm text-muted-foreground">
-          Visiting hours for this date: {visitDate ? gatepassHoursForDateString(visitDate) : "Monday–Saturday 2:00 PM–5:00 PM; Sunday 10:00 AM–5:00 PM"}.
-        </p>
+                <p className="text-sm text-muted-foreground">Visiting hours for this date: {visitDate ? gatepassHoursForDateString(visitDate) : "Monday–Saturday 2:00 PM–5:00 PM; Sunday 10:00 AM–5:00 PM"}.</p>
               </div>
             ) : (
               <>
                 <div className="space-y-2">
                   <Label>Leaves on</Label>
-                  <DateTimePicker value={from} onChange={setFrom} minDate={new Date()} placeholder="Pick date and time" restrictGatepassHours={type === "OUTPASS"} />
+                  <DateTimePicker value={from} onChange={setFrom} minDate={new Date()} placeholder="Select date and time" restrictGatepassHours={type === "OUTPASS"} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Returns by</Label>
-                  <DateTimePicker value={to} onChange={setTo} minDate={parseLocalValue(from) ?? new Date()} placeholder="Pick date and time" restrictGatepassHours={type === "OUTPASS"} />
+                  <Label>Expected return</Label>
+                  <DateTimePicker value={to} onChange={setTo} minDate={parseLocalValue(from) ?? new Date()} placeholder="Select date and time" restrictGatepassHours={type === "OUTPASS"} />
                 </div>
               </>
             )}
@@ -541,7 +532,7 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
 
           {type === "EVENT_TRIP" && (
             <section className="space-y-2">
-              <Label htmlFor="accompanying">Maitre / home mother going with the students</Label>
+              <Label htmlFor="accompanying">Accompanying staff member</Label>
               <Input id="accompanying" value={accompanying} placeholder="Full name" onChange={(e) => setAccompanying(e.target.value)} />
             </section>
           )}
@@ -550,8 +541,8 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <Label>{type === "VISITOR" ? "Visitors" : "People coming to pick up the student"}</Label>
-                  <p className="text-sm text-muted-foreground">ID proof is checked by guard at the gate.</p>
+                  <Label>{type === "VISITOR" ? "Visitors" : "Pickup details"}</Label>
+                  <p className="text-sm text-muted-foreground">ID verification is required at the gate.</p>
                 </div>
 
                 <Button type="button" variant="outline" size="sm" className="gap-2" onClick={addPerson} disabled={persons.length >= MAX_PERSONS}>

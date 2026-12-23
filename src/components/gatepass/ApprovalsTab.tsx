@@ -6,9 +6,12 @@ import PendingList from "./PendingList";
 export default function ApprovalsTab() {
   const { ready, has } = usePermissions();
 
-  if (!ready || !has("movement.approve")) {
-    return null;
-  }
+  if (!ready) return null;
 
-  return <PendingList mode="housemistress" />;
+  return (
+    <div className="space-y-8">
+      {has("movement.approve") && <PendingList mode="housemistress" />}
+      {has("visitor.approve") && <PendingList mode="publicVisitor" />}
+    </div>
+  );
 }

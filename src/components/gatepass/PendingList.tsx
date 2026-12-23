@@ -38,13 +38,16 @@ function StudentLine({ item }: { item: MovementRequest["students"][number] }) {
 }
 
 interface Props {
-  mode: "housemistress";
+  mode: "housemistress" | "publicVisitor";
 }
 
 export default function PendingList({ mode }: Props) {
-  const pending = useGatepassStore((s) => s.pendingHousemother);
+  const pendingHousemother = useGatepassStore((s) => s.pendingHousemother);
+  const pendingVisitors = useGatepassStore((s) => s.pendingPublicVisitors);
+  const pending = mode === "publicVisitor" ? pendingVisitors : pendingHousemother;
   const loading = useGatepassStore((s) => s.loading.approvals);
   const fetchHousemistress = useGatepassStore((s) => s.fetchPendingHousemother);
+  const fetchVisitors = useGatepassStore((s) => s.fetchPendingPublicVisitors);
 
   const [detailId, setDetailId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -67,8 +70,9 @@ export default function PendingList({ mode }: Props) {
 
   // Fetch pending approval requests.
   useEffect(() => {
-    fetchHousemistress().catch((error) => toast.error(apiError(error, "Could not load the requests")));
-  }, [fetchHousemistress]);
+    const task = mode === "publicVisitor" ? fetchVisitors : fetchHousemistress;
+    task().catch((error) => toast.error(apiError(error, "Could not load the requests")));
+  }, [fetchHousemistress, fetchVisitors, mode]);
 
   const term = search.trim().toLowerCase();
 
@@ -103,16 +107,17 @@ export default function PendingList({ mode }: Props) {
     return (
       <div className="rounded-xl border border-dashed bg-card py-16 text-center text-muted-foreground">
         <Inbox className="mx-auto mb-2 size-6" />
-        Nothing is waiting for your approval.
+        {mode === "publicVisitor" ? "No public visitor requests are waiting for your approval." : "Nothing is waiting for your approval."}
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        {pending.length} request{pending.length === 1 ? "" : "s"} waiting for you
-      </p>
+      <div>
+        <h3 className="text-base font-semibold">{mode === "publicVisitor" ? "Public visitor requests" : "Housemistress approvals"}</h3>
+        <p className="text-sm text-muted-foreground">{pending.length} request{pending.length === 1 ? "" : "s"} waiting for you</p>
+      </div>
 
       {/* Search */}
       <div className="relative max-w-sm">
@@ -152,14 +157,17 @@ export default function PendingList({ mode }: Props) {
               <div>
                 <p className="font-semibold">{request.requestNo}</p>
                 <p className="text-sm text-muted-foreground">
-                  Raised by {request.raisedBy?.name ?? "—"} on {formatDateTime(request.createdAt)}
+                  Raised by {request.raisedBy?.name ?? request.raisedByName ?? "—"} on {formatDateTime(request.createdAt)}
                 </p>
               </div>
 
-              <Badge variant="secondary">{TYPE_LABEL[request.type]}</Badge>
+              <Badge variant="secondary">
+                {request.kind === "EXTENSION" ? "Extension request" : request.kind === "DROP_OFF" ? "Drop-off request" : TYPE_LABEL[request.type]}
+              </Badge>
             </div>
 
             <div className="space-y-2">
+              {mode === "publicVisitor" && request.pickupPersons?.map((person) => <div key={person.id} className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-medium">{person.name}</p><p>{person.phone ?? "No phone"} · {person.relation}</p><p>{request.visitorEmail ?? ""}</p><p>{request.visitorOrganisation ?? ""}</p><p>{request.visitorCount ?? 1} visitor(s) · Routed to {request.visitorRecipient ?? ""}</p></div>)}
               {request.students.slice(0, SHOWN_STUDENTS).map((item) => (
                 <StudentLine key={item.id} item={item} />
               ))}
@@ -178,8 +186,12 @@ export default function PendingList({ mode }: Props) {
               </div>
 
               <div>
-                <p className="text-xs text-muted-foreground">{request.type === "VISITOR" ? "Valid until" : "Returns by"}</p>
-                <p className="font-medium">{formatDateTime(request.requestedTo)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {request.kind === "DROP_OFF" ? "Planned drop-off" : request.type === "VISITOR" ? "Valid until" : request.kind === "EXTENSION" ? "Requested new return" : "Returns by"}
+                </p>
+                <p className="font-medium">
+                  {request.kind === "DROP_OFF" && !request.plannedDropOffAt ? "To be coordinated" : formatDateTime(request.kind === "DROP_OFF" ? request.plannedDropOffAt : request.requestedTo)}
+                </p>
               </div>
 
               <div>
@@ -208,9 +220,7 @@ export default function PendingList({ mode }: Props) {
             </div>
 
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" onClick={() => setDetailId(request.id)}>
-                View details and ID proof
-              </Button>
+              {mode === "housemistress" && <Button variant="outline" onClick={() => setDetailId(request.id)}>View details and ID proof</Button>}
 
               <Button variant="outline" className="text-red-600 hover:text-red-700" onClick={() => setDecision({ request, action: "REJECTED" })}>
                 Reject

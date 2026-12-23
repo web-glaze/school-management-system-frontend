@@ -79,6 +79,16 @@ export interface DecisionPayload {
   remarks?: string;
 }
 
+export interface CreateExtensionRequestPayload {
+  requestedTo: string;
+  reason?: string;
+}
+
+export interface CreateDropOffRequestPayload {
+  plannedDropOffAt?: string;
+  reason?: string;
+}
+
 export interface RequestStudent {
   id: string;
   studentId: string;
@@ -122,6 +132,8 @@ export interface RequestApproval {
   approver?: { id: string; name: string | null } | null;
 }
 
+export type MovementRequestKind = "STANDARD" | "EXTENSION" | "DROP_OFF";
+
 export interface MovementRequest {
   id: string;
   requestNo: string;
@@ -133,6 +145,33 @@ export interface MovementRequest {
   destination?: string | null;
   accompanyingPerson?: string | null;
   hostName?: string | null;
+  visitorEmail?: string | null;
+  visitorOrganisation?: string | null;
+  visitorCount?: number | null;
+  visitorRecipient?: string | null;
+  kind: MovementRequestKind;
+  parentRequestId?: string | null;
+  parentRequest?: {
+    id: string;
+    requestNo: string;
+    kind: MovementRequestKind;
+    status: MovementStatus;
+    requestedTo: string;
+    originalRequestedTo?: string | null;
+    graceExpiresAt?: string | null;
+  } | null;
+  originalRequestedTo?: string | null;
+  graceExpiresAt?: string | null;
+  plannedDropOffAt?: string | null;
+  followUpRequests?: {
+    id: string;
+    requestNo: string;
+    kind: MovementRequestKind;
+    status: MovementStatus;
+    requestedTo: string;
+    plannedDropOffAt?: string | null;
+    createdAt: string;
+  }[];
   approvedAt?: string | null;
   closeNote?: string | null;
   actualExitAt?: string | null;
@@ -558,12 +597,22 @@ export const gatepassService = {
 
     create: (data: CreateMovementRequestPayload) => unwrap<MovementRequest>(apiClient.post("/gatepass/movement/requests", data)),
 
+    createExtension: (id: string, data: CreateExtensionRequestPayload) => unwrap<MovementRequest>(apiClient.post(`/gatepass/movement/requests/${id}/extension`, data)),
+
+    createDropOff: (id: string, data: CreateDropOffRequestPayload) => unwrap<MovementRequest>(apiClient.post(`/gatepass/movement/requests/${id}/drop-off`, data)),
+
     mine: (params?: ListParams) => unwrap<Paginated<MovementRequest>>(apiClient.get("/gatepass/movement/requests/mine", { params })),
 
+    lateMine: () => unwrap<MovementRequest[]>(apiClient.get("/gatepass/movement/requests/mine/late")),
+    
     /** Everything, for the final approvers. */
     all: (params?: ListParams) => unwrap<Paginated<MovementRequest>>(apiClient.get("/gatepass/movement/requests", { params })),
 
     pendingHousemother: () => unwrap<MovementRequest[]>(apiClient.get("/gatepass/movement/requests/pending-housemistress")),
+
+    pendingPublicVisitors: () => unwrap<MovementRequest[]>(apiClient.get("/gatepass/movement/requests/pending-public-visitors")),
+
+    publicVisitorDecision: (id: string, data: DecisionPayload) => unwrap<DecisionResult>(apiClient.post(`/gatepass/movement/requests/${id}/public-visitor-decision`, data)),
 
     getById: (id: string) => unwrap<MovementRequest>(apiClient.get(`/gatepass/movement/requests/${id}`)),
 
@@ -572,6 +621,8 @@ export const gatepassService = {
     cancel: (id: string) => unwrap<MovementRequest>(apiClient.post(`/gatepass/movement/requests/${id}/cancel`)),
 
     housemotherDecision: (id: string, data: DecisionPayload) => unwrap<DecisionResult>(apiClient.post(`/gatepass/movement/requests/${id}/housemistress-decision`, data)),
+
+    dropOffDecision: (id: string, data: DecisionPayload) => unwrap<DecisionResult>(apiClient.post(`/gatepass/movement/requests/${id}/drop-off-decision`, data)),
 
     revoke: (id: string) => unwrap<MovementRequest>(apiClient.post(`/gatepass/movement/requests/${id}/revoke`)),
   },

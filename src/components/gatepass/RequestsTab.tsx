@@ -1,22 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Eye, Loader2, Plus, QrCode, Search, XCircle } from "lucide-react";
+import { AlertTriangle, Eye, Loader2, Plus, QrCode, Search, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useGatepassStore } from "@/store/gatepassStore";
+import { gatepassService, type MovementRequest } from "@/services/gatepass.service";
 import QrDialog from "./QrDialog";
 import RaiseRequestDialog from "./RaiseRequestDialog";
 import RequestDetailDialog from "./RequestDetailDialog";
+import LateGatepassDialog from "./LateGatepassDialog";
 import { RowActions, StatusBadge, TH, THEAD_CLASS, TYPE_LABEL, TableCard, TableEmptyRow, TableLoadingRow, apiError, formatDateTime, studentsLabel, RequestPeriod } from "./shared";
 import GatepassPagination from "./GatepassPagination";
 
 const DEFAULT_PAGE_SIZE = 10;
 const CANCELLABLE = ["PENDING_HOUSEMISTRESS", "APPROVED"];
 const QR_STATUSES = ["APPROVED", "OUT", "OVERDUE", "INSIDE"];
+
+function isLateTicket(request: MovementRequest) {
+  return request.kind === "STANDARD" && request.type !== "VISITOR" && (request.status === "OVERDUE" || (request.status === "OUT" && new Date(request.requestedTo).getTime() < Date.now()));
+}
 
 export default function RequestsTab() {
   const requests = useGatepassStore((s) => s.myRequests);
@@ -50,7 +56,19 @@ export default function RequestsTab() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [qrId, setQrId] = useState<string | null>(null);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const cancelRequestItem = requests.find((request) => request.id === cancelId) ?? null;
   const [cancelling, setCancelling] = useState(false);
+  const [lateRequestId, setLateRequestId] = useState<string | null>(null);
+  const [lateRequests, setLateRequests] = useState<MovementRequest[]>([]);
+  const [lastAutoPromptKey, setLastAutoPromptKey] = useState<string | null>(null);
+
+  const refreshLateRequests = async () => {
+    try {
+      setLateRequests(await gatepassService.movement.lateMine());
+    } catch (error) {
+      toast.error(apiError(error, "Could not check for overdue Gatepasses"));
+    }
+  };
 
   useEffect(() => {
     fetchMyRequests({
@@ -59,6 +77,44 @@ export default function RequestsTab() {
       q: q || undefined,
     }).catch((error) => toast.error(apiError(error, "Could not load your requests")));
   }, [page, pageSize, q, fetchMyRequests]);
+
+  // Fetch overdue originals independently of pagination so an older late
+  // request cannot be hidden on a later page of the request history.
+  useEffect(() => {
+    void refreshLateRequests();
+    const interval = window.setInterval(() => {
+      void refreshLateRequests();
+    }, 5 * 60 * 1000);
+
+    return () => window.clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Prompt once per overdue ticket during this screen session. The row action
+  // remains available after the user closes the popup.
+  useEffect(() => {
+    const overdue = lateRequests.find((request) => {
+      if (!isLateTicket(request)) return false;
+      const followUps = request.followUpRequests ?? [];
+      return !followUps.some((item) => (item.kind === "EXTENSION" && item.status === "PENDING_HOUSEMISTRESS") || (item.kind === "DROP_OFF" && ["PENDING_HOUSEMISTRESS", "APPROVED"].includes(item.status)));
+    });
+
+    if (overdue) {
+      const followUpState = (overdue.followUpRequests ?? [])
+        .map((item) => `${item.id}:${item.status}`)
+        .sort()
+        .join(",");
+      const originalDeadline = overdue.originalRequestedTo ?? overdue.requestedTo;
+      const graceDeadline = overdue.graceExpiresAt ?? new Date(new Date(originalDeadline).getTime() + 3 * 24 * 60 * 60 * 1000).toISOString();
+      const phase = Date.now() > new Date(graceDeadline).getTime() ? "drop-off" : "extension";
+      const promptKey = `${overdue.id}:${phase}:${followUpState}`;
+
+      if (promptKey !== lastAutoPromptKey) {
+        setLastAutoPromptKey(promptKey);
+        setLateRequestId(overdue.id);
+      }
+    }
+  }, [lateRequests, lastAutoPromptKey]);
 
   const confirmCancel = async () => {
     if (!cancelId) return;
@@ -134,10 +190,14 @@ export default function RequestsTab() {
                   <TableCell className="py-4 pl-4 align-middle sm:pl-6">
                     <div className="min-w-0 max-w-56 space-y-1 sm:max-w-none">
                       <p className="font-semibold leading-tight">{request.requestNo}</p>
-                      <p className="text-xs text-muted-foreground">{TYPE_LABEL[request.type]}</p>
+                      <p className="text-xs text-muted-foreground">{request.kind === "EXTENSION" ? "Extension request" : request.kind === "DROP_OFF" ? "Drop-off request" : TYPE_LABEL[request.type]}</p>
                       <p className="truncate text-sm text-foreground/60 md:hidden">{studentsLabel(request)}</p>
                       <p className="text-xs text-muted-foreground md:hidden">
-                        {formatDateTime(request.requestedFrom)} to {formatDateTime(request.requestedTo)}
+                        {request.kind === "DROP_OFF"
+                          ? request.plannedDropOffAt
+                            ? `Planned drop-off: ${formatDateTime(request.plannedDropOffAt)}`
+                            : "Drop-off time to be coordinated"
+                          : `${formatDateTime(request.requestedFrom)} to ${formatDateTime(request.requestedTo)}`}
                       </p>
                       <div className="pt-1 sm:hidden">
                         <StatusBadge status={request.status} />
@@ -166,6 +226,12 @@ export default function RequestsTab() {
                           onClick: () => setDetailId(request.id),
                         },
                         {
+                          label: "Handle late Gatepass",
+                          icon: AlertTriangle,
+                          onClick: () => setLateRequestId(request.id),
+                          hidden: !isLateTicket(request),
+                        },
+                        {
                           label: "Show QR",
                           icon: QrCode,
                           onClick: () => setQrId(request.id),
@@ -176,7 +242,7 @@ export default function RequestsTab() {
                           icon: XCircle,
                           danger: true,
                           onClick: () => setCancelId(request.id),
-                          hidden: !CANCELLABLE.includes(request.status),
+                          hidden: request.kind === "STANDARD" ? !CANCELLABLE.includes(request.status) : request.status !== "PENDING_HOUSEMISTRESS",
                         },
                       ]}
                     />
@@ -215,6 +281,17 @@ export default function RequestsTab() {
 
       <RequestDetailDialog requestId={detailId} onClose={() => setDetailId(null)} />
 
+      <LateGatepassDialog
+        request={[...requests, ...lateRequests].find((request) => request.id === lateRequestId) ?? null}
+        open={!!lateRequestId}
+        onOpenChange={(open) => !open && setLateRequestId(null)}
+        onSubmitted={() => {
+          setLateRequestId(null);
+          fetchMyRequests({ page, limit: pageSize, q: q || undefined }).catch(() => undefined);
+          void refreshLateRequests();
+        }}
+      />
+
       <QrDialog requestId={qrId} onClose={() => setQrId(null)} />
 
       <AlertDialog open={!!cancelId} onOpenChange={(open) => !open && setCancelId(null)}>
@@ -226,7 +303,11 @@ export default function RequestsTab() {
 
             <AlertDialogTitle className="w-full text-center text-xl">Cancel this request?</AlertDialogTitle>
 
-            <AlertDialogDescription className="text-center wrap-break-word">The request will be withdrawn and any QR code for it stops working. This cannot be undone.</AlertDialogDescription>
+            <AlertDialogDescription className="text-center wrap-break-word">
+              {cancelRequestItem?.kind === "STANDARD"
+                ? "Cancelling this request will invalidate its QR pass. This action cannot be undone."
+                : "This request will be cancelled. The original Gate Pass will remain unchanged."}
+            </AlertDialogDescription>
           </AlertDialogHeader>
 
           <AlertDialogFooter className="mt-4">

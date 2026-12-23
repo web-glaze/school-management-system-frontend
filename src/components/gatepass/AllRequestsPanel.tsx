@@ -167,7 +167,13 @@ export default function AllRequestsPanel() {
                 <TableRow key={request.id}>
                   <TableCell>
                     <p className="font-medium">{request.requestNo}</p>
-                    <p className="text-xs text-muted-foreground">{TYPE_LABEL[request.type]}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {request.kind === "EXTENSION"
+                        ? "Extension request"
+                        : request.kind === "DROP_OFF"
+                          ? "Drop-off request"
+                          : TYPE_LABEL[request.type]}
+                    </p>
                   </TableCell>
 
                   <TableCell className="text-sm">{request.raisedBy?.name ?? request.raisedByName ?? "—"}</TableCell>
@@ -190,7 +196,7 @@ export default function AllRequestsPanel() {
                         View
                       </Button>
 
-                      {canManual && MANUAL_STATUSES.includes(request.status) && (
+                      {request.kind === "STANDARD" && canManual && MANUAL_STATUSES.includes(request.status) && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -210,7 +216,7 @@ export default function AllRequestsPanel() {
                         </Button>
                       )}
 
-                      {request.status === "APPROVED" && canRevoke && (
+                      {request.kind === "STANDARD" && request.status === "APPROVED" && canRevoke && (
                         <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700" onClick={() => setRevokeId(request.id)}>
                           Revoke
                         </Button>

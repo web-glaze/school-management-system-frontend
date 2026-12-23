@@ -348,10 +348,23 @@ export function RequestPeriod({
 }: {
   request: {
     type: MovementRequest["type"];
+    kind?: MovementRequest["kind"];
+    plannedDropOffAt?: string | null;
     requestedFrom?: string;
     requestedTo: string;
   };
 }) {
+  if (request.kind === "DROP_OFF") {
+    return (
+      <>
+        <p>Drop-off arrangement</p>
+        <p className="text-muted-foreground">
+          {request.plannedDropOffAt ? formatDateTime(request.plannedDropOffAt) : "To be coordinated"}
+        </p>
+      </>
+    );
+  }
+
   if (request.type === "VISITOR") {
     return (
       <>

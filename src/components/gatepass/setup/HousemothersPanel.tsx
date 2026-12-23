@@ -265,7 +265,7 @@ export default function HousemothersPanel() {
         <DialogContent className=" w-[95vw] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editing ? "Edit housemother" : "Register housemother"}</DialogTitle>
-            <DialogDescription>{editing ? "Change her name or contact details." : "This creates her login. She must change the password the first time she signs in."}</DialogDescription>
+            <DialogDescription>{editing ? "Update account details." : "A login account will be created. The password must be changed at first sign-in."}</DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 sm:grid-cols-2">

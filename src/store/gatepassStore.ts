@@ -5,6 +5,8 @@ import {
   type CreateHostelPayload,
   type CreateHousemotherPayload,
   type CreateMovementRequestPayload,
+  type CreateExtensionRequestPayload,
+  type CreateDropOffRequestPayload,
   type DecisionPayload,
   type Gate,
   type GateDashboard,
@@ -32,6 +34,7 @@ interface GatepassStore {
 
   /* Approvals */
   pendingHousemother: MovementRequest[];
+  pendingPublicVisitors: MovementRequest[];
 
   /* Gate */
   dashboard: GateDashboard | null;
@@ -47,12 +50,17 @@ interface GatepassStore {
   fetchMyRequests: (params?: ListParams) => Promise<void>;
   fetchAllRequests: (params?: ListParams) => Promise<void>;
   createRequest: (data: CreateMovementRequestPayload) => Promise<MovementRequest>;
+  createExtensionRequest: (id: string, data: CreateExtensionRequestPayload) => Promise<MovementRequest>;
+  createDropOffRequest: (id: string, data: CreateDropOffRequestPayload) => Promise<MovementRequest>;
   cancelRequest: (id: string) => Promise<void>;
   revokeRequest: (id: string) => Promise<void>;
 
   /* Approvals */
   fetchPendingHousemother: () => Promise<void>;
   housemotherDecision: (id: string, data: DecisionPayload) => Promise<void>;
+  fetchPendingPublicVisitors: () => Promise<void>;
+  publicVisitorDecision: (id: string, data: DecisionPayload) => Promise<void>;
+  dropOffDecision: (id: string, data: DecisionPayload) => Promise<void>;
 
   /* Gate */
   fetchDashboard: (params?: GateDashboardParams) => Promise<void>;
@@ -97,6 +105,7 @@ const initialData = {
   allRequests: [] as MovementRequest[],
   allTotal: 0,
   pendingHousemother: [] as MovementRequest[],
+  pendingPublicVisitors: [] as MovementRequest[],
   dashboard: null as GateDashboard | null,
   gates: [] as Gate[],
   hostels: [] as Hostel[],
@@ -145,6 +154,18 @@ export const useGatepassStore = create<GatepassStore>((set, get) => {
       return created;
     },
 
+    createExtensionRequest: async (id, data) => {
+      const created = await gatepassService.movement.createExtension(id, data);
+      await get().fetchMyRequests();
+      return created;
+    },
+
+    createDropOffRequest: async (id, data) => {
+      const created = await gatepassService.movement.createDropOff(id, data);
+      await get().fetchMyRequests();
+      return created;
+    },
+
     cancelRequest: async (id) => {
       await gatepassService.movement.cancel(id);
       await get().fetchMyRequests();
@@ -167,6 +188,21 @@ export const useGatepassStore = create<GatepassStore>((set, get) => {
     housemotherDecision: async (id, data) => {
       await gatepassService.movement.housemotherDecision(id, data);
       await get().fetchPendingHousemother();
+    },
+
+    fetchPendingPublicVisitors: () =>
+      track("approvals", async () => {
+        set({ pendingPublicVisitors: (await gatepassService.movement.pendingPublicVisitors()) ?? [] });
+      }),
+
+    publicVisitorDecision: async (id, data) => {
+      await gatepassService.movement.publicVisitorDecision(id, data);
+      await get().fetchPendingPublicVisitors();
+    },
+
+    dropOffDecision: async (id, data) => {
+      await gatepassService.movement.dropOffDecision(id, data);
+      await get().fetchAllRequests();
     },
 
     // ======================

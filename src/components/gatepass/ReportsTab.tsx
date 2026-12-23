@@ -311,7 +311,7 @@ export default function ReportsTab() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold">Gate Pass Reports</h2>
-          <p className="text-sm text-muted-foreground">Historical movement, student activity and gate audit reports.</p>
+          <p className="text-sm text-muted-foreground">Review student movements and gate activity.</p>
         </div>
         <Button variant="outline" className="gap-2" onClick={() => window.print()}>
           <Printer className="size-4" /> Print / Save PDF
@@ -322,7 +322,7 @@ export default function ReportsTab() {
         <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-sm font-semibold">Report filters</h3>
-            <p className="text-xs text-muted-foreground">Filters apply to all report sections. Date range uses scheduled movement dates and gate scan times; class and section use the selected session's enrollment.</p>
+            <p className="text-xs text-muted-foreground">Apply filters across all report sections.</p>
           </div>
           <Button variant="ghost" size="sm" onClick={clearFilters}>Reset filters</Button>
         </div>

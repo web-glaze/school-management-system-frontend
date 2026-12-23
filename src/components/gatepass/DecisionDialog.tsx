@@ -21,20 +21,21 @@ import { useGatepassStore } from "@/store/gatepassStore";
 import { apiError } from "./shared";
 
 interface Props {
-  mode: "housemistress";
+  mode: "housemistress" | "publicVisitor";
   request: MovementRequest;
   action: "APPROVED" | "REJECTED";
   onClose: () => void;
 }
 
 export default function DecisionDialog({
+  mode,
   request,
   action,
   onClose,
 }: Props) {
-  const housemistressDecision = useGatepassStore(
-    (s) => s.housemotherDecision,
-  );
+  const housemistressDecision = useGatepassStore((s) => s.housemotherDecision);
+  const dropOffDecision = useGatepassStore((s) => s.dropOffDecision);
+  const publicVisitorDecision = useGatepassStore((s) => s.publicVisitorDecision);
 
   const [remarks, setRemarks] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -50,16 +51,23 @@ export default function DecisionDialog({
     try {
       setSubmitting(true);
 
-      await housemistressDecision(request.id, {
-        action,
-        remarks: remarks.trim() || undefined,
-      });
+      const payload = { action, remarks: remarks.trim() || undefined };
+      if (mode === "publicVisitor") {
+        await publicVisitorDecision(request.id, payload);
+      } else if (request.kind === "DROP_OFF") {
+        await dropOffDecision(request.id, payload);
+      } else {
+        await housemistressDecision(request.id, payload);
+      }
 
-      toast.success(
-        approving
-          ? `${request.requestNo} approved. The QR pass is now available.`
-          : `${request.requestNo} rejected`,
-      );
+      const approvalMessage =
+        request.kind === "EXTENSION"
+          ? `${request.requestNo} approved. The original QR pass has been updated.`
+          : request.kind === "DROP_OFF"
+            ? `${request.requestNo} drop-off request approved.`
+            : `${request.requestNo} approved. The QR pass is now available.`;
+
+      toast.success(approving ? approvalMessage : `${request.requestNo} rejected`);
 
       onClose();
     } catch (error) {
@@ -78,7 +86,11 @@ export default function DecisionDialog({
           </DialogTitle>
           <DialogDescription>
             {approving
-              ? "Your approval will complete the movement approval process."
+              ? request.kind === "EXTENSION"
+                ? "Approving will update the original Gatepass return deadline and QR validity."
+                : request.kind === "DROP_OFF"
+                  ? "Approving will accept this separate drop-off arrangement request."
+                  : "Your approval will complete the movement approval process."
               : "The request will be rejected and the person who raised it will be notified."}
           </DialogDescription>
         </DialogHeader>

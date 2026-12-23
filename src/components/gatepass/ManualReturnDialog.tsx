@@ -43,9 +43,7 @@ function ManualForm({ target, onClose, onDone }: { target: ManualTarget } & Omit
   const [submitting, setSubmitting] = useState(false);
 
   const earliest = target.actualExitAt ? new Date(target.actualExitAt) : undefined;
-  const scheduledDay = target.requestedFrom
-    ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(target.requestedFrom))
-    : undefined;
+  const scheduledDay = target.requestedFrom ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(target.requestedFrom)) : undefined;
   const visitDayIndia = visitDay;
 
   const submit = async () => {
@@ -110,11 +108,7 @@ function ManualForm({ target, onClose, onDone }: { target: ManualTarget } & Omit
         <DialogTitle>
           {isVisitor ? "Record that the visitor left" : "Record the return"} · {target.requestNo}
         </DialogTitle>
-        <DialogDescription>
-          {neverScanned
-            ? "Nobody scanned this pass at the gate. Recording this closes it so it cannot be used again."
-            : "Use this when the gate scan was missed. The pass is closed and this is saved as a manual entry with your name."} Manual entries can be recorded outside regular gate hours; a reason is required.
-        </DialogDescription>
+        <DialogDescription>{neverScanned ? "This pass was not scanned at the gate. Recording this will close it." : "Record the movement manually if the gate scan was missed."}</DialogDescription>
       </DialogHeader>
 
       <div className="space-y-4">
@@ -132,7 +126,7 @@ function ManualForm({ target, onClose, onDone }: { target: ManualTarget } & Omit
 
         <div className="space-y-2">
           <Label htmlFor="manual-remarks">Reason</Label>
-          <Textarea id="manual-remarks" rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="For example: the parent forgot to scan the pass at the gate" />
+          <Textarea id="manual-remarks" rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Enter reason for manual entry" />
         </div>
       </div>
 
