@@ -624,7 +624,7 @@ export const gatepassService = {
 
     dropOffDecision: (id: string, data: DecisionPayload) => unwrap<DecisionResult>(apiClient.post(`/gatepass/movement/requests/${id}/drop-off-decision`, data)),
 
-    revoke: (id: string) => unwrap<MovementRequest>(apiClient.post(`/gatepass/movement/requests/${id}/revoke`)),
+    revoke: (id: string) => unwrap<MovementRequest>(apiClient.post(`/gatepass/movement/requests/${id}/cancel`)),
   },
 
   gate: {
