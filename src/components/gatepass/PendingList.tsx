@@ -166,61 +166,56 @@ export default function PendingList({ mode }: Props) {
               </Badge>
             </div>
 
-            <div className="space-y-2">
-              {mode === "publicVisitor" && request.pickupPersons?.map((person) => <div key={person.id} className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-medium">{person.name}</p><p>{person.phone ?? "No phone"} · {person.relation}</p><p>{request.visitorEmail ?? ""}</p><p>{request.visitorOrganisation ?? ""}</p><p>{request.visitorCount ?? 1} visitor(s) · Routed to {request.visitorRecipient ?? ""}</p></div>)}
-              {request.students.slice(0, SHOWN_STUDENTS).map((item) => (
-                <StudentLine key={item.id} item={item} />
-              ))}
+            {mode === "publicVisitor" ? (
+  <div className="rounded-lg bg-muted/40 p-3 text-sm">
+    <p className="font-medium">
+      {request.pickupPersons?.[0]?.name ?? request.raisedByName}
+    </p>
+    <p>{request.pickupPersons?.[0]?.phone ?? "—"}</p>
+    <p>{request.visitorEmail ?? "—"}</p>
+    <p className="text-muted-foreground">
+      Routed to {request.visitorRecipient ?? "—"}
+    </p>
+  </div>
+) : (
+  <>
+    <div className="space-y-2">
+      {request.students.slice(0, SHOWN_STUDENTS).map((item) => (
+        <StudentLine key={item.id} item={item} />
+      ))}
 
-              {extra > 0 && (
-                <p className="text-sm text-muted-foreground">
-                  and {extra} more student{extra === 1 ? "" : "s"}
-                </p>
-              )}
-            </div>
+      {extra > 0 && (
+        <p className="text-sm text-muted-foreground">
+          and {extra} more student{extra === 1 ? "" : "s"}
+        </p>
+      )}
+    </div>
 
-            <div className="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <p className="text-xs text-muted-foreground">{request.type === "VISITOR" ? "Visit day" : "Leaves"}</p>
-                <p className="font-medium">{request.type === "VISITOR" ? formatDay(request.requestedFrom) : formatDateTime(request.requestedFrom)}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground">
-                  {request.kind === "DROP_OFF" ? "Planned drop-off" : request.type === "VISITOR" ? "Valid until" : request.kind === "EXTENSION" ? "Requested new return" : "Returns by"}
-                </p>
-                <p className="font-medium">
-                  {request.kind === "DROP_OFF" && !request.plannedDropOffAt ? "To be coordinated" : formatDateTime(request.kind === "DROP_OFF" ? request.plannedDropOffAt : request.requestedTo)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground">Reason / event</p>
-                <p className="font-medium">{request.purpose || "—"}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground">{request.type === "VISITOR" ? "Staff member being met" : "Destination"}</p>
-                <p className="font-medium">{request.destination || request.hostName || "—"}</p>
-              </div>
-
-              {request.accompanyingPerson && (
-                <div>
-                  <p className="text-xs text-muted-foreground">Maitre / home mother</p>
-                  <p className="font-medium">{request.accompanyingPerson}</p>
-                </div>
-              )}
-
-              {request.pickupPersons && request.pickupPersons.length > 0 && (
-                <div>
-                  <p className="text-xs text-muted-foreground">{request.type === "VISITOR" ? "Visitors" : "Pickup persons"}</p>
-                  <p className="font-medium">{request.pickupPersons.map((p) => `${p.name} (${p.relation})`).join(", ")}</p>
-                </div>
-              )}
-            </div>
+    <div className="grid gap-3 text-sm sm:grid-cols-2">
+      <div>
+        <p className="text-xs text-muted-foreground">Leaves</p>
+        <p className="font-medium">{formatDateTime(request.requestedFrom)}</p>
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">Returns by</p>
+        <p className="font-medium">{formatDateTime(request.requestedTo)}</p>
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">Reason / event</p>
+        <p className="font-medium">{request.purpose || "—"}</p>
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">Destination</p>
+        <p className="font-medium">{request.destination || request.hostName || "—"}</p>
+      </div>
+    </div>
+  </>
+)}
 
             <div className="flex flex-wrap justify-end gap-2">
-              {mode === "housemistress" && <Button variant="outline" onClick={() => setDetailId(request.id)}>View details and ID proof</Button>}
+              <Button variant="outline" onClick={() => setDetailId(request.id)}>
+  View Details
+</Button>
 
               <Button variant="outline" className="text-red-600 hover:text-red-700" onClick={() => setDecision({ request, action: "REJECTED" })}>
                 Reject

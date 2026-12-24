@@ -44,6 +44,7 @@ const GATEPASS_PERMISSIONS = [
   "movement.request",
   "movement.approve",
   "movement.finalize",
+  "visitor.approve",
   "gate.scan",
   "gate.dashboard",
   "gatepass.config",

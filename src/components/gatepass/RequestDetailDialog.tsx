@@ -77,8 +77,8 @@ export default function RequestDetailDialog({ requestId, onClose }: Props) {
               ? request.kind === "EXTENSION"
                 ? `Extension request · ${TYPE_LABEL[request.type]}`
                 : request.kind === "DROP_OFF"
-                  ? `Drop-off request · ${TYPE_LABEL[request.type]}`
-                  : TYPE_LABEL[request.type]
+                ? `Drop-off request · ${TYPE_LABEL[request.type]}`
+                : TYPE_LABEL[request.type]
               : "Loading request details"}
           </DialogDescription>
         </DialogHeader>
@@ -91,31 +91,30 @@ export default function RequestDetailDialog({ requestId, onClose }: Props) {
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               {isVisitor ? (
-                <Info label="Visit day" value={`${formatDay(request.requestedFrom)} (valid all day)`} />
+                <>
+                  <Info label="Visit day" value={`${formatDay(request.requestedFrom)} (valid all day)`} />
+                  <Info label="Purpose of visit" value={request.purpose} />
+                  <Info label="Staff member being met" value={request.hostName} />
+                  <Info label="Raised by" value={request.raisedBy?.name ?? request.raisedByName} />
+                  <Info label="Visitor email" value={request.visitorEmail} />
+                  <Info label="Organisation" value={request.visitorOrganisation} />
+                  <Info label="Visitor count" value={String(request.visitorCount ?? 1)} />
+                  <Info label="Routed to" value={request.visitorRecipient} />
+                  <Info label="Entered at" value={formatDateTime(request.actualExitAt)} />
+                  <Info label="Left at" value={formatDateTime(request.actualReturnAt)} />
+                </>
               ) : (
                 <>
                   <Info label="Leaves" value={formatDateTime(request.requestedFrom)} />
                   <Info label="Returns by" value={formatDateTime(request.requestedTo)} />
+                  <Info label="Reason / event" value={request.purpose} />
+                  <Info label="Destination" value={request.destination} />
+                  <Info label="Raised by" value={request.raisedBy?.name ?? request.raisedByName} />
+                  {request.accompanyingPerson && <Info label="Maitre / home mother" value={request.accompanyingPerson} />}
+                  <Info label="Actual exit" value={formatDateTime(request.actualExitAt)} />
+                  <Info label="Actual return" value={formatDateTime(request.actualReturnAt)} />
+                  {request.closeNote && <Info label="Closing note" value={request.closeNote} />}
                 </>
-              )}
-
-              <Info label={isVisitor ? "Purpose of visit" : "Reason / event"} value={request.purpose} />
-              {!isVisitor && <Info label="Destination" value={request.destination} />}
-              {request.hostName && <Info label="Staff member being met" value={request.hostName} />}
-              {request.accompanyingPerson && <Info label="Maitre / home mother" value={request.accompanyingPerson} />}
-              <Info label="Raised by" value={request.raisedBy?.name ?? request.raisedByName} />
-              {request.parentRequest && <Info label="Linked original request" value={request.parentRequest.requestNo} />}
-              {request.kind === "DROP_OFF" && <Info label="Planned drop-off" value={request.plannedDropOffAt ? formatDateTime(request.plannedDropOffAt) : "Not specified"} />}
-              {request.kind === "STANDARD" && request.graceExpiresAt && (
-                <Info label="Extension grace deadline" value={formatDateTime(request.graceExpiresAt)} />
-              )}
-              <Info label={isVisitor ? "Entered at" : "Actual exit"} value={formatDateTime(request.actualExitAt)} />
-              <Info label={isVisitor ? "Left at" : "Actual return"} value={formatDateTime(request.actualReturnAt)} />
-
-              {request.closeNote && (
-                <div className="col-span-2">
-                  <Info label="Closing note" value={request.closeNote} />
-                </div>
               )}
             </div>
 
@@ -125,7 +124,9 @@ export default function RequestDetailDialog({ requestId, onClose }: Props) {
                 {request.followUpRequests?.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
                     <div>
-                      <p className="font-medium">{item.kind === "EXTENSION" ? "Extension" : "Drop-off"} · {item.requestNo}</p>
+                      <p className="font-medium">
+                        {item.kind === "EXTENSION" ? "Extension" : "Drop-off"} · {item.requestNo}
+                      </p>
                       <p className="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p>
                     </div>
                     <StatusBadge status={item.status} />
@@ -167,29 +168,29 @@ export default function RequestDetailDialog({ requestId, onClose }: Props) {
             {request.pickupPersons && request.pickupPersons.length > 0 && (
               <section className="space-y-3">
                 <h3 className="text-sm font-semibold">
-                  {isVisitor ? "Visitors" : "Pickup persons"} ({request.pickupPersons.length})
+                  {isVisitor ? "Visitor ID verification" : "Pickup persons"} ({request.pickupPersons.length})
                 </h3>
 
-                <div className="space-y-2">
-                  {request.pickupPersons.map((person) => (
-                    <div key={person.id} className="flex flex-wrap items-center gap-4 rounded-lg border p-3">
-                      <a href={mediaUrl(person.idProofUrl)} target="_blank" rel="noreferrer">
-                        <img src={mediaUrl(person.idProofUrl)} alt={`${person.name} ID proof`} className="h-20 w-32 rounded-md border object-cover" />
-                      </a>
-
-                      <div className="text-sm">
-                        <p className="font-medium">
-                          {person.name} <span className="text-muted-foreground">({person.relation})</span>
-                        </p>
-                        <p className="text-muted-foreground">
-                          {person.idProofType}
-                          {person.idProofNumber ? ` · ${person.idProofNumber}` : ""}
-                        </p>
-                        {person.phone && <p className="text-muted-foreground">{person.phone}</p>}
-                      </div>
+                {request.pickupPersons.map((person) => (
+                  <div key={person.id} className="space-y-3 rounded-lg border p-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <Info label="Name" value={person.name} />
+                      <Info label="Relation" value={person.relation} />
+                      <Info label="Phone" value={person.phone} />
+                      <Info label="ID proof type" value={person.idProofType} />
+                      <Info label="ID proof number" value={person.idProofNumber} />
                     </div>
-                  ))}
-                </div>
+
+                    {person.idProofUrl ? (
+                      <a href={mediaUrl(person.idProofUrl)} target="_blank" rel="noopener noreferrer" className="block w-fit">
+                        <img src={mediaUrl(person.idProofUrl)} alt={`${person.name} ID proof`} className="max-h-80 w-auto rounded-lg border object-contain" />
+                        <span className="mt-2 block text-xs text-primary">Open full image</span>
+                      </a>
+                    ) : (
+                      <p className="text-sm text-destructive">ID proof image unavailable</p>
+                    )}
+                  </div>
+                ))}
               </section>
             )}
 

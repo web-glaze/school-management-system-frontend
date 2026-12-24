@@ -30,7 +30,7 @@ const TABS = [
     value: "approvals",
     label: "Approvals",
     icon: ShieldCheck,
-    permissions: ["movement.approve"],
+    permissions: ["movement.approve", "visitor.approve"],
   },
   {
     value: "gate",
