@@ -116,7 +116,9 @@ export default function PendingList({ mode }: Props) {
     <div className="space-y-4">
       <div>
         <h3 className="text-base font-semibold">{mode === "publicVisitor" ? "Public visitor requests" : "Housemistress approvals"}</h3>
-        <p className="text-sm text-muted-foreground">{pending.length} request{pending.length === 1 ? "" : "s"} waiting for you</p>
+        <p className="text-sm text-muted-foreground">
+          {pending.length} request{pending.length === 1 ? "" : "s"} waiting for you
+        </p>
       </div>
 
       {/* Search */}
@@ -161,61 +163,55 @@ export default function PendingList({ mode }: Props) {
                 </p>
               </div>
 
-              <Badge variant="secondary">
-                {request.kind === "EXTENSION" ? "Extension request" : request.kind === "DROP_OFF" ? "Drop-off request" : TYPE_LABEL[request.type]}
-              </Badge>
+              <Badge variant="secondary">{request.kind === "EXTENSION" ? "Extension request" : request.kind === "DROP_OFF" ? "Drop-off request" : TYPE_LABEL[request.type]}</Badge>
             </div>
 
             {mode === "publicVisitor" ? (
-  <div className="rounded-lg bg-muted/40 p-3 text-sm">
-    <p className="font-medium">
-      {request.pickupPersons?.[0]?.name ?? request.raisedByName}
-    </p>
-    <p>{request.pickupPersons?.[0]?.phone ?? "—"}</p>
-    <p>{request.visitorEmail ?? "—"}</p>
-    <p className="text-muted-foreground">
-      Routed to {request.visitorRecipient ?? "—"}
-    </p>
-  </div>
-) : (
-  <>
-    <div className="space-y-2">
-      {request.students.slice(0, SHOWN_STUDENTS).map((item) => (
-        <StudentLine key={item.id} item={item} />
-      ))}
+              <div className="rounded-lg bg-muted/40 p-3 text-sm">
+                <p className="font-medium">{request.pickupPersons?.[0]?.name ?? request.raisedByName}</p>
+                <p>{request.pickupPersons?.[0]?.phone ?? "—"}</p>
+                <p>{request.visitorEmail ?? "—"}</p>
+                <p className="text-muted-foreground">Routed to {request.visitorRecipient ?? "—"}</p>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  {request.students.slice(0, SHOWN_STUDENTS).map((item) => (
+                    <StudentLine key={item.id} item={item} />
+                  ))}
 
-      {extra > 0 && (
-        <p className="text-sm text-muted-foreground">
-          and {extra} more student{extra === 1 ? "" : "s"}
-        </p>
-      )}
-    </div>
+                  {extra > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      and {extra} more student{extra === 1 ? "" : "s"}
+                    </p>
+                  )}
+                </div>
 
-    <div className="grid gap-3 text-sm sm:grid-cols-2">
-      <div>
-        <p className="text-xs text-muted-foreground">Leaves</p>
-        <p className="font-medium">{formatDateTime(request.requestedFrom)}</p>
-      </div>
-      <div>
-        <p className="text-xs text-muted-foreground">Returns by</p>
-        <p className="font-medium">{formatDateTime(request.requestedTo)}</p>
-      </div>
-      <div>
-        <p className="text-xs text-muted-foreground">Reason / event</p>
-        <p className="font-medium">{request.purpose || "—"}</p>
-      </div>
-      <div>
-        <p className="text-xs text-muted-foreground">Destination</p>
-        <p className="font-medium">{request.destination || request.hostName || "—"}</p>
-      </div>
-    </div>
-  </>
-)}
+                <div className="grid gap-3 text-sm sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Leaves</p>
+                    <p className="font-medium">{formatDateTime(request.requestedFrom)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Returns by</p>
+                    <p className="font-medium">{formatDateTime(request.requestedTo)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Reason / event</p>
+                    <p className="font-medium">{request.purpose || "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Destination</p>
+                    <p className="font-medium">{request.destination || request.hostName || "—"}</p>
+                  </div>
+                </div>
+              </>
+            )}
 
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => setDetailId(request.id)}>
-  View Details
-</Button>
+                View Details
+              </Button>
 
               <Button variant="outline" className="text-red-600 hover:text-red-700" onClick={() => setDecision({ request, action: "REJECTED" })}>
                 Reject

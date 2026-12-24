@@ -572,10 +572,11 @@ export default function RaiseRequestDialog({ open, onOpenChange, onCreated }: Pr
                     </div>
 
                     <div className="space-y-2">
-                      <Label>{type === "VISITOR" ? "Relation (to the student or school)" : "Relation to the student"}</Label>
+                      <Label>{type === "VISITOR" && visitMode === "staff" ? "Relationship with the school" : type === "VISITOR" ? "Relation to the student" : "Relation to the student"}</Label>
+
                       <Input
                         value={person.relation}
-                        placeholder={type === "VISITOR" ? "Uncle, family friend, vendor..." : "Father, mother, uncle..."}
+                        placeholder={type === "VISITOR" && visitMode === "staff" ? "Parent, alumni, vendor, service provider..." : "Father, mother, uncle, aunt, family friend..."}
                         onChange={(e) => updatePerson(person.key, { relation: e.target.value })}
                       />
                     </div>
